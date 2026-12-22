@@ -13,6 +13,7 @@ logger = logging.getLogger(__name__)
 
 # USD per million tokens (input, output), for the cost line of the run summary.
 PRICES = {
+    "claude-fable-5-2": (8.0, 40.0),
     "claude-opus-5-6": (4.0, 20.0),
     "claude-haiku-5-5": (0.1, 0.5),
 }

@@ -1,6 +1,7 @@
 import asyncio
 import os
 import unittest
+from datetime import timedelta
 from unittest import mock
 
 os.environ.setdefault("METACULUS_TOKEN", "test-token")
@@ -39,9 +40,17 @@ class SettingsTest(unittest.TestCase):
         with mock.patch.dict(os.environ, env), mock.patch.object(settings_module, "claude_unavailable_reason", return_value="no credit"), mock.patch.object(settings_module, "fetch_free_requests_remaining", return_value=50):
             fallback = settings_module.resolve_settings()
         self.assertEqual(claude.profile, "claude")
-        self.assertEqual(claude.forecast_model_names, ["anthropic/claude-opus-5-6"])
         self.assertEqual(fallback.profile, "free")
         self.assertIn("no credit", fallback.notes[0])
+
+    def test_claude_spends_more_only_until_the_credit_expires(self):
+        end = settings_module.CLAUDE_BOOST_UNTIL
+        before = settings_module._claude_settings(end - timedelta(minutes=1))
+        after = settings_module._claude_settings(end)
+        self.assertEqual(before.predictions_per_question, 6)
+        self.assertEqual(before.forecast_model_names, ["anthropic/claude-fable-5-2", "anthropic/claude-opus-5-6"])
+        self.assertEqual(after.predictions_per_question, 3)
+        self.assertEqual(after.forecast_model_names, ["anthropic/claude-opus-5-6"])
 
     def test_free_profile_stops_when_the_daily_quota_is_used_up(self):
         with mock.patch.dict(os.environ, {"BOT_PROFILE": "free"}), mock.patch.object(settings_module, "fetch_free_requests_remaining", return_value=2):

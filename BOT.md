@@ -30,7 +30,8 @@ selects between:
 
 - `auto` (default): `claude` while the `ANTHROPIC_API_KEY` secret works and has
   credit, otherwise `free`. Checked at the start of every run.
-- `claude`: Claude Opus researches with web search and makes three forecasts.
+- `claude`: Claude Opus researches with web search and makes three forecasts. Until
+  5 January 2027 it searches more and makes six, alternating Claude Fable and Opus.
 - `free`: OpenRouter's zero-cost models. The daily quota of free requests decides
   whether a question gets one, two or three forecasts.
 - `paid`: donated tournament credits. Below $8 of remaining credits the bot

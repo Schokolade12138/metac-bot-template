@@ -20,6 +20,7 @@ from __future__ import annotations
 import logging
 import os
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 
 import httpx
 from forecasting_tools import GeneralLlm
@@ -36,6 +37,13 @@ CLAUDE_MAX_WEB_SEARCHES = 6
 CLAUDE_UTILITY_MODEL = "claude-haiku-5-5"  # parsing, search queries
 CLAUDE_PREDICTIONS_PER_QUESTION = 3
 CLAUDE_FORECAST_ATTEMPTS = 2
+# Until the December credit expires, unused credit is lost: spend more per question.
+# Forecasts alternate between the two models.
+CLAUDE_BOOST_UNTIL = datetime(2027, 1, 5, 19, 0, tzinfo=timezone.utc)
+CLAUDE_BOOST_FORECAST_MODELS = ["claude-fable-5-2", "claude-opus-5-6"]
+CLAUDE_BOOST_PREDICTIONS = 6
+CLAUDE_BOOST_MAX_WEB_SEARCHES = 12
+CLAUDE_BOOST_RESEARCH_EFFORT = "high"
 
 # ---------------------------------------------------------------- paid profile
 PAID_FORECAST_MODELS = [
@@ -208,19 +216,24 @@ def resolve_settings() -> Settings:
     raise SystemExit(f"Unknown BOT_PROFILE: {profile}")
 
 
-def _claude_settings() -> Settings:
+def _claude_settings(now: datetime | None = None) -> Settings:
+    boosted = (now or datetime.now(timezone.utc)) < CLAUDE_BOOST_UNTIL
+    models = CLAUDE_BOOST_FORECAST_MODELS if boosted else [CLAUDE_FORECAST_MODEL]
+    predictions = CLAUDE_BOOST_PREDICTIONS if boosted else CLAUDE_PREDICTIONS_PER_QUESTION
     return Settings(
         profile="claude",
-        forecast_llms=[ClaudeLlm(CLAUDE_FORECAST_MODEL, effort=CLAUDE_FORECAST_EFFORT)],
+        forecast_llms=[
+            ClaudeLlm(model, effort=CLAUDE_FORECAST_EFFORT) for model in models
+        ],
         utility_llm=ClaudeLlm(CLAUDE_UTILITY_MODEL, effort="low", timeout=120),
         search_llm=ClaudeLlm(
             CLAUDE_FORECAST_MODEL,
-            effort=CLAUDE_RESEARCH_EFFORT,
-            max_web_searches=CLAUDE_MAX_WEB_SEARCHES,
+            effort=CLAUDE_BOOST_RESEARCH_EFFORT if boosted else CLAUDE_RESEARCH_EFFORT,
+            max_web_searches=(
+                CLAUDE_BOOST_MAX_WEB_SEARCHES if boosted else CLAUDE_MAX_WEB_SEARCHES
+            ),
         ),
-        predictions_per_question=int(
-            _env("BOT_PREDICTIONS") or CLAUDE_PREDICTIONS_PER_QUESTION
-        ),
+        predictions_per_question=int(_env("BOT_PREDICTIONS") or predictions),
         research_char_budget=PAID_RESEARCH_CHAR_BUDGET,
         question_concurrency=3,
         forecast_attempts=CLAUDE_FORECAST_ATTEMPTS,
