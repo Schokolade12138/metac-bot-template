@@ -77,7 +77,7 @@ PAID_RESEARCH_CHAR_BUDGET = 40_000
 
 # While False, tournament mode only lists the open questions: nothing is submitted
 # and no forecast is paid for. The test area is not affected.
-TOURNAMENT_SUBMISSIONS = False
+TOURNAMENT_SUBMISSIONS = True
 
 # Which profile runs when BOT_PROFILE is not set.
 ACTIVE_PROFILE = "auto"
