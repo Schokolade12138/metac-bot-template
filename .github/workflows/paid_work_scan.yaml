@@ -1,0 +1,38 @@
+name: Paid work scan
+
+# Separate from the forecasting bot. Runs only on pushes to this branch.
+# Each push sets this run's hard spending cap in run.env.
+on:
+  push:
+    branches: [paid-work-scan]
+
+concurrency:
+  group: paid-work-scan
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q "anthropic==1.*" pydantic
+      - run: cat run.env >> "$GITHUB_ENV"
+      - name: Check leads
+        run: python scan.py "$STAGE"
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      - name: Summary
+        if: always()
+        run: cat out/report.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results
+          path: out/
