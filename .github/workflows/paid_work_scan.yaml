@@ -22,7 +22,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -q "anthropic==1.*" pydantic
+      - run: pip install -q "anthropic==1.17.0" pydantic
       - run: cat run.env >> "$GITHUB_ENV"
       - name: Check leads
         run: python scan.py "$STAGE"

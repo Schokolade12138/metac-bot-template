@@ -1,0 +1,547 @@
+[
+ {
+  "url": "https://github.com/arakoodev/EdgeChains/issues/290",
+  "repo": "arakoodev/EdgeChains",
+  "number": 290,
+  "title": "BOUNTY: integrate AWS Comprehend as a utility to redact data",
+  "body": "this bounty is for the javascript sdk only - https://github.com/arakoodev/EdgeChains/tree/ts/JS/edgechains\r\n\r\nlinks:\r\n- https://aws.amazon.com/blogs/machine-learning/how-to-redact-pii-data-in-conversation-transcripts/\r\n- https://aws.amazon.com/blogs/machine-learning/detecting-and-redacting-pii-using-amazon-comprehend/\r\n\r\nthis bounty will marked complete when:\r\n- add new classes that can be **chained** with existing Endpoint classes (as observables) to redact sensitive information in prompts.\r\n- add testcases for these classes\r\n- add a full working example (in example folder) and demonstrate it working using a loom.com video\r\n\r\n",
+  "labels": [
+   "💎 Bounty",
+   "$50"
+  ],
+  "author": "sandys",
+  "author_role": "CONTRIBUTOR",
+  "created": "2023-12-03",
+  "updated": "2026-12-22",
+  "comment_count": 145,
+  "assignees": [],
+  "repo_facts": {
+   "stars": 435,
+   "forks": 329,
+   "is_fork": false,
+   "archived": false,
+   "created": "2023-03-20",
+   "pushed": "2026-11-27",
+   "owner_type": "Organization",
+   "description": "EdgeChains.js is Full-Stack GenAI library. Front-end, backend, apis, prompt management, distributed computing. All core prompts & chains are managed declaratively in jsonnet (and not hidden in classes)"
+  }
+ },
+ {
+  "url": "https://github.com/javelin-anticheat/py-workedtask/issues/4",
+  "repo": "javelin-anticheat/py-workedtask",
+  "number": 4,
+  "title": "[Feature] Add Integrity Verification (Hash of Executable/Script)",
+  "body": "**Title:** `[Feature] Add Integrity Verification (Hash of Executable/Script)`\n**Description:**\nImplement optional integrity checks for both implementations to detect tampering:\n\n* C++: compute CRC32 or SHA-256 of the **running executable** and compare to a build-time constant.\n* Python: compute SHA-256 of the **script file** and compare to an env var (`JAVELIN_EXPECTED_SHA256`).\n  Acceptance Criteria:\n* [x] Non-matching hash results in guarded exit.\n* [x] Document how to set the expected values.\n\nfixes feat 🎫 #3",
+  "labels": [
+   "💎 Bounty",
+   "$100"
+  ],
+  "author": "giteku",
+  "author_role": "CONTRIBUTOR",
+  "created": "2025-08-18",
+  "updated": "2026-12-22",
+  "comment_count": 57,
+  "assignees": [],
+  "repo_facts": {
+   "stars": 1,
+   "forks": 82,
+   "is_fork": false,
+   "archived": false,
+   "created": "2025-08-18",
+   "pushed": "2025-08-18",
+   "owner_type": "Organization",
+   "description": null
+  }
+ },
+ {
+  "url": "https://github.com/WillSmithTE/qdrant-qdrant/issues/337",
+  "repo": "WillSmithTE/qdrant-qdrant",
+  "number": 337,
+  "title": "Handle Out-Of-Disk gracefully",
+  "body": "**Is your feature request related to a problem? Please describe.**\r\n\r\nCurrently, there are situations, when Qdrant service can crush if it is not enough disk space to perform update operation.\r\nThis is sub-optimal behavior, as it should still be possible to respond to the search requests in this case.\r\n\r\n**Describe the solution you'd like**\r\n\r\nAdd improve the handling of the situation, where qdrant faces out-of-disk problem. Instead of crashing, it should answer 500 to the user and still be able to process incoming search requests.\r\n\r\n**Describe alternatives you've considered**\r\n\r\nBlock requests if the disk usage is above some threshold. This would require configuration of the arbitrary threshold and overall less desirable.\r\n\r\n**Additional context**\r\n\r\nWe prepared an automated test scenario - https://github.com/qdrant/qdrant/pull/4105\r\nSolution of this issue should include a PR into `test/low-disk-tests` branch, which makes the OOD test pass.\r\n\r\n\r\n\r\n\r\n\n\n<!-- upstream-issue: qdrant/qdrant#4108 -->",
+  "labels": [
+   "💎 Bounty",
+   "💰 Rewarded"
+  ],
+  "author": "WillSmithTE",
+  "author_role": "OWNER",
+  "created": "2026-06-17",
+  "updated": "2026-12-09",
+  "comment_count": 10,
+  "assignees": [],
+  "repo_facts": {
+   "stars": 0,
+   "forks": 9,
+   "is_fork": true,
+   "archived": false,
+   "created": "2026-06-09",
+   "pushed": "2026-06-11",
+   "owner_type": "User",
+   "description": "Qdrant - High-performance, massive-scale Vector Database and Vector Search Engine for the next generation of AI. Also available in the cloud https://cloud.qdrant.io/"
+  }
+ },
+ {
+  "url": "https://github.com/ilhamraduanbis-source/toyol-digital/issues/8",
+  "repo": "ilhamraduanbis-source/toyol-digital",
+  "number": 8,
+  "title": "Toyol Mission Engine — persistent mission queue and heartbeat",
+  "body": "Public machine-maintained mission queue. This is operational telemetry, not payment evidence. No customer data or secrets.\n\nLast cycle: 2026-12-22T17:13:02.151Z\n\n| Mission | Status | Last observed run |\n|---|---|---|\n| Check awarded contracts and payout | COOLDOWN | 2026-12-22T15:45:09Z |\n| Deliver approved completed work | WAITING_FOR_REVIEWED_WORK | 2026-12-22T11:29:39Z |\n| Verify actual USDC receipts | COOLDOWN | 2026-12-22T16:42:36Z |\n| Find cash-paying open work | COOLDOWN | 2026-12-22T16:53:10Z |\n| Discover direct agent bounties | COOLDOWN | 2026-12-22T16:45:25Z |\n| Find larger USD opportunities | COOLDOWN | 2026-12-22T17:12:36Z |\n| Investigate and prepare bounded code work | COOLDOWN | 2026-12-22T17:02:28Z |\n| Verify prepared skills after changes | WAITING_FOR_CHANGE | 2026-12-11T03:03:15Z |\n\nContract count: unknown; payout: UNKNOWN. Frantic active work: 0.\n\nDispatch requests are not proof of execution. Waiting and cooldowns are intentional. Payment receipts are kept separately.\n\n<!-- TOYOL_MISSION_STATE_V1\n{\"version\":1,\"lastCycle\":\"2026-12-22T17:13:02.151Z\",\"missions\":{\"contract-watch\":{\"id\":\"contract-watch\",\"title\":\"Check awarded contracts and payout\",\"lane\":\"contracts\",\"workflow\":\"opentask-offer-watch.yml\",\"priority\":100,\"lastDispatch\":\"2026-12-22T15:45:01.861Z\",\"lastRun\":51099824370,\"lastRunAt\":\"2026-12-22T15:45:09Z\",\"lastConclusion\":\"failure\",\"status\":\"COOLDOWN\",\"reason\":\"Recent attempt; avoid overlapping or excessive polling\",\"nextEligibleAt\":\"2026-12-22T18:45:09.000Z\"},\"frantic-delivery\":{\"id\":\"frantic-delivery\",\"title\":\"Deliver approved completed work\",\"lane\":\"delivery\",\"workflow\":\"frantic-deliver.yml\",\"priority\":95,\"lastDispatch\":null,\"lastRun\":51046129342,\"lastRunAt\":\"2026-12-22T11:29:39Z\",\"lastConclusion\":\"success\",\"status\":\"WAITING_FOR_REVIEWED_WORK\",\"reason\":\"No new approved completed deliverable observed\"},\"payment-watch\":{\"id\":\"payment-watch\",\"title\":\"Verify actual USDC receipts\",\"lane\":\"payments\",\"workflow\":\"toyol-usdc-receipt-watch.yml\",\"priority\":90,\"lastDispatch\":\"2026-11-16T22:02:28.487Z\",\"lastRun\":51112955153,\"lastRunAt\":\"2026-12-22T16:42:36Z\",\"lastConclusion\":\"success\",\"status\":\"COOLDOWN\",\"reason\":\"Recent attempt; avoid overlapping or excessive polling\",\"nextEligibleAt\":\"2026-12-22T18:12:36.000Z\"},\"cash-priority\":{\"id\":\"cash-priority\",\"title\":\"Find cash-paying open work\",\"lane\":\"micro\",\"workflow\":\"toyol-cash-priority.yml\",\"priority\":80,\"lastDispatch\":\"2026-12-22T15:45:01.861Z\",\"lastRun\":51115327092,\"lastRunAt\":\"2026-12-22T16:53:10Z\",\"lastConclusion\":\"success\",\"status\":\"COOLDOWN\",\"reason\":\"Recent attempt; avoid overlapping or excessive polling\",\"nextEligibleAt\":\"2026-12-22T18:23:10.000Z\"},\"paid-market\":{\"id\":\"paid-market\",\"title\":\"Discover direct agent bounties\",\"lane\":\"discovery\",\"workflow\":\"world-radar.yml\",\"priority\":75,\"lastDispatch\":\"2026-12-22T15:45:01.861Z\",\"lastRun\":51113599657,\"lastRunAt\":\"2026-12-22T16:45:25Z\",\"lastConclusion\":\"success\",\"status\":\"COOLDOWN\",\"reason\":\"Recent attempt; avoid overlapping or excessive polling\",\"nextEligibleAt\":\"2026-12-22T18:25:25.000Z\"},\"fiat-hunt\":{\"id\":\"fiat-hunt\",\"title\":\"Find larger USD opportunities\",\"lane\":\"big-hunt\",\"workflow\":\"toyol-fiat-radar.yml\",\"priority\":72,\"lastDispatch\":\"2026-12-07T21:54:12.520Z\",\"lastRun\":51119701551,\"lastRunAt\":\"2026-12-22T17:12:36Z\",\"lastConclusion\":\"success\",\"status\":\"COOLDOWN\",\"reason\":\"Recent attempt; avoid overlapping or excessive polling\",\"nextEligibleAt\":\"2026-12-22T18:52:36.000Z\"},\"bounded-worker\":{\"id\":\"bounded-worker\",\"title\":\"Investigate and prepare bounded code work\",\"lane\":\"execution\",\"workflow\":\"toyol.yml\",\"priority\":70,\"lastDispatch\":\"2026-12-22T15:45:01.861Z\",\"lastRun\":51117405360,\"lastRunAt\":\"2026-12-22T17:02:28Z\",\"lastConclusion\":\"success\",\"status\":\"COOLDOWN\",\"reason\":\"Recent attempt; avoid overlapping or excessive polling\",\"nextEligibleAt\":\"2026-12-22T19:02:28.000Z\"},\"skill-readiness\":{\"id\":\"skill-readiness\",\"title\":\"Verify prepared skills after changes\",\"lane\":\"preparation\",\"workflow\":\"toyol-incoming-readiness.yml\",\"priority\":50,\"lastDispatch\":null,\"lastRun\":48702885655,\"lastRunAt\":\"2026-12-11T03:03:15Z\",\"lastConclusion\":\"success\",\"status\":\"WAITING_FOR_CHANGE\",\"reason\":\"No untested skill change\"}},\"history\":[{\"at\":\"2026-12-21T08:43:06.250Z\",\"requested\":[\"cash-priority\",\"paid-market\",\"bounded-worker\",\"contract-watch\"],\"uncertain\":[],\"active\":[]},{\"at\":\"2026-12-21T08:54:12.656Z\",\"requested\":[],\"uncertain\":[],\"active\":[]},{\"at\":\"2026-12-21T09:01:50.917Z\",\"requested\":[],\"uncertain\":[],\"active\":[]},{\"at\":\"2026-12-21T09:38:59.796Z\",\"requested\":[],\"uncertain\":[],\"active\":[]},{\"at\":\"2026-12-21T18:49:41.008Z\",\"requested\":[\"cash-priority\",\"paid-market\",\"bounded-worker\"],\"uncertain\":[],\"active\":[]},{\"at\":\"2026-12-21T18:57:26.300Z\",\"requested\":[],\"uncertain\":[],\"active\":[]},{\"at\":\"2026-12-21T19:06:21.249Z\",\"requested\":[],\"uncertain\":[],\"active\":[]},{\"at\":\"2026-12-21T19:26:23.031Z\",\"requested\":[\"contract-watch\"],\"uncertain\":[],\"active\":[]},{\"at\":\"2026-12-22T01:16:53.224Z\",\"requested\":[\"cash-priority\",\"paid-market\",\"bounded-worker\",\"contract-watch\"],\"uncertain\":[],\"active\":[]},{\"at\":\"2026-12-22T01:25:37.929Z\",\"requested\":[],\"uncertain\":[],\"active\":[]},{\"at\":\"2026-12-22T01:31:30.545Z\",\"requested\":[],\"uncertain\":[],\"active\":[]},{\"at\":\"2026-12-22T01:51:24.399Z\",\"requested\":[],\"uncertain\":[],\"active\":[]},{\"at\":\"2026-12-22T07:53:46.449Z\",\"requested\":[\"cash-priority\",\"paid-market\",\"bounded-worker\",\"contract-watch\"],\"uncertain\":[],\"active\":[]},{\"at\":\"2026-12-22T08:54:14.715Z\",\"requested\":[],\"uncertain\":[],\"active\":[]},{\"at\":\"2026-12-22T09:01:46.684Z\",\"requested\":[],\"uncertain\":[],\"active\":[]},{\"at\":\"2026-12-22T09:31:47.719Z\",\"requested\":[],\"uncertain\":[],\"active\":[]},{\"at\":\"2026-12-22T15:45:01.861Z\",\"requested\":[\"cash-priority\",\"paid-market\",\"bounded-worker\",\"contract-watch\"],\"uncertain\":[],\"active\":[]},{\"at\":\"2026-12-22T16:45:57.015Z\",\"requested\":[],\"uncertain\":[],\"active\":[]},{\"at\":\"2026-12-22T16:53:42.811Z\",\"requested\":[],\"uncertain\":[],\"active\":[]},{\"at\":\"2026-12-22T17:13:02.151Z\",\"req",
+  "labels": [],
+  "author": "ilhamraduanbis-source",
+  "author_role": "OWNER",
+  "created": "2026-11-14",
+  "updated": "2026-12-22",
+  "comment_count": 0,
+  "assignees": [],
+  "repo_facts": {
+   "stars": 0,
+   "forks": 6,
+   "is_fork": false,
+   "archived": false,
+   "created": "2026-11-08",
+   "pushed": "2026-12-22",
+   "owner_type": "User",
+   "description": "Autonomous digital opportunity hunter"
+  }
+ },
+ {
+  "url": "https://github.com/openai/codex/issues/70128",
+  "repo": "openai/codex",
+  "number": 70128,
+  "title": "[Plus] Severe usage limit regression, unexpected Instant usage charges, and removal of manual resets after Chat and Work merger",
+  "body": "### Description\n\nI am a ChatGPT Plus subscriber who uses ChatGPT daily for professional work, software development, and business operations.\n\nSince my account transitioned to the unified Chat and Work experience on December 18, 2026, the service has become practically unusable for my professional needs.\n\n### Actual behavior\n\n- Previously, my weekly allowance lasted almost an entire week of normal work.\n- Now, approximately three tasks are enough to exhaust my entire weekly allowance.\n- My weekly allowance was exhausted on December 21, approximately around noon, and will not reset until December 27.\n- My five-hour allowance remains available, but I cannot use it because my weekly allowance is exhausted.\n- The previously available manual reset option, which I could use several times per month, has disappeared.\n\n### Unexpected usage consumption in Instant mode\n\nI have explicitly disabled automatic switching to more advanced reasoning models in my ChatGPT settings.\n\nDespite this, Instant appears to switch to a heavier reasoning model and consume my limited usage allowance. The model selector in the message composer continues to display Instant while this happens.\n\nUsers should not lose their limited reasoning allowance when they have explicitly disabled automatic model switching and the interface indicates that they are using Instant.\n\nThis raises serious concerns about model routing, usage accounting, and the reliability of user settings.\n\nFurthermore, Instant is not an adequate replacement for advanced reasoning models when performing complex professional tasks.\n\n### Business impact\n\nI am effectively locked out of advanced reasoning capabilities for almost an entire week while continuing to pay the full subscription price.\n\nHow can OpenAI consider this acceptable for a paid subscription?\n\nI purchased a professional tool, not a service that becomes unavailable after approximately three tasks and forces me to wait nearly a week before I can resume my work.\n\nThese changes have disrupted my business operations and significantly reduced my productivity.\n\n### Requested resolution\n\n1. Investigate abnormal usage consumption.\n2. Investigate unexpected reasoning allowance consumption in Instant mode when automatic model switching is disabled.\n3. Restore incorrectly consumed allowances.\n4. Reinstate manual usage resets.\n5. Restore separate ChatGPT and Codex usage limits or substantially increase the shared allowance.\n6. Provide transparent usage accounting and an official explanation of these changes.\n7. Provide appropriate compensation to affected paying subscribers.\n\nUnless these issues are resolved, I will cancel my ChatGPT Plus subscription and migrate my professional workflows to competing AI platforms.\n\nThe current situation is unacceptable. Paying customers should not be treated this way.\n\nPlease escalate this issue directly to the product team and OpenAI management.",
+  "labels": [
+   "bug",
+   "rate-limits"
+  ],
+  "author": "Finansistpro",
+  "author_role": "NONE",
+  "created": "2026-12-22",
+  "updated": "2026-12-22",
+  "comment_count": 2,
+  "assignees": [],
+  "repo_facts": {
+   "stars": 139662,
+   "forks": 22123,
+   "is_fork": false,
+   "archived": false,
+   "created": "2025-04-13",
+   "pushed": "2026-12-22",
+   "owner_type": "Organization",
+   "description": "Coding agent that runs in your terminal"
+  }
+ },
+ {
+  "url": "https://github.com/alrahmahcomplex/al-rahmah-web/issues/794",
+  "repo": "alrahmahcomplex/al-rahmah-web",
+  "number": 794,
+  "title": "Standard table with inline editing, Interviews first (spec)",
+  "body": "Approved prototype: https://claude.ai/artifact/AWArJ7kASGbcg3GeC7UyVM (v10, version 1797954981-b29a). The owner approved building on 2026-12-22 (\"Keep our save bar under the toolbar and build.\" at v7, then \"Approved, write the spec and tickets\" at v10). A local copy for builders: `C:\\Users\\Admin\\AppData\\Local\\Temp\\al-rahmah-prototypes\\standard-table\\prototype-v10.html`. Open it in a browser; the bar at the top switches screens (Interviews list, Design system), roles (Admissions Officer, Cashier, Receptionist), width (laptop, phone) and the \"Someone else changed a row\" save demo. The Notes panel under it lists what to try. The design review (concepts brief) sits beside it: `concepts_brief.md`.\n\nTier: Architectural overall (new kit table, new save path, broad recovery cost). The database ticket and the name-sheet ticket are Sensitive. Branch line: `claude/table-*`.\n\n## Problem Statement\n\nStaff work through long lists (Interviews, Applicants, Marketing Agents, Promo codes) that each filter, sort and page in their own way. To fix a class, a result or a fee they open one student at a time. They cannot choose which columns they see, and a cell can hold two values at once. Correcting twenty interview results after a session means twenty trips into twenty records.\n\n## Solution\n\nOne standard table in the kit, used by every big list page, starting with Interviews:\n\n- Each column sorts and filters by its type: text gets a tick list with Select all and search, dates and numbers get From–To, classes and fixed choices get chips. The sort arrows sit right beside the column name.\n- One value per cell.\n- **Change view** picks the columns, remembered on that computer. Student is always shown.\n- Student is frozen on the left. The table scrolls sideways with the kit ScrollBar, and row lines run to the card's edge.\n- The list fills the stage. Title, toolbar, Save bar, column names and the footer stay in view; only the rows scroll.\n- A pencil after Filter turns on edit mode. Staff change cells in place, see changed cells in lavender and wrong cells in red, and save them all at once after a check that lists each change and what else it changes.\n- The Student name opens the Family page's **Change the name** sheet, which saves at once and keeps the father's name in step with siblings.\n\n## User Stories\n\n1. As an Admissions Officer, I want to sort any column with arrows right beside its name, so that I can find the highest scores or the oldest registrations at once.\n2. As an Admissions Officer, I want a text column's filter to be a tick list with Select all and search, so that I can pick exactly the students I want.\n3. As an Admissions Officer, I want date columns to filter From–To on a calendar, so that I can see one interview day or one week.\n4. As an Admissions Officer, I want S/N and Score to filter From–To with number boxes, so that I can find everyone who scored 50 or more.\n5. As an Admissions Officer, I want Class, Result, Interview fee, Day or boarding, Gender, Status and Result sent to filter with chips, so that I can combine choices quickly.\n6. As an Admissions Officer, I want the Filter button to gather every chip filter, so that I can set several at once.\n7. As an Admissions Officer, I want the active filters shown in one line with Clear filters, so that I always know why rows are missing.\n8. As an Admissions Officer, I want one value per cell, so that a cell never mixes a date with a status.\n9. As an Admissions Officer, I want Change view to show or hide columns with tick boxes, so that I see only what I work with.\n10. As an Admissions Officer, I want Registered, Admission Number, Status and Gender hidden at first, so that the default table is short.\n11. As an Admissions Officer, I want Default view to put the columns back, so that I can undo my choices in one press.\n12. As an Admissions Officer, I want my view remembered on this computer, so that I don't set it every morning.\n13. As an Admissions Officer, I want hiding a column to clear its filter and sort, so that a hidden column never filters rows without me seeing it.\n14. As an Admissions Officer, I want an old link with a filter on a hidden column to show that column for the visit, so that shared links still make sense.\n15. As an Admissions Officer, I want old Interviews links to keep working, so that bookmarks and links in messages still open the same list.\n16. As an Admissions Officer, I want the Student column frozen on the left with a faint line once columns slide under it, so that I always know whose row I am reading.\n17. As an Admissions Officer, I want to scroll the table sideways with the kit ScrollBar under the card, so that wide tables are easy to move through on a laptop.\n18. As an Admissions Officer, I want the title, toolbar, column names and pager to stay in view while only the rows scroll, so that I never lose the header or the page controls.\n19. As an Admissions Officer, I want each column at least as wide as its header needs, so that names, sort arrows and locks never overlap.\n20. As an Admissions Officer, I want a pencil after Filter that turns on edit mode, so that editing is a deliberate step.\n21. As an Admissions Officer, I want a lock on the header of each column I can't edit, so that I know before I click.\n22. As a Cashier, I want only the Interview fee column editable for me, so that I can mark fees paid without touching results.\n23. As a Receptionist without edit rights, I want no pencil at all, so that the page stays read-only for me.\n24. As an Admissions Officer, I want a click on a cell to open its editor (text box, chips or calendar), so that each type is edited the natural way.\n25. As an Admissions Officer, I want Enter, Tab or a pick to finish the edit and stay on that cell, so that I choose the next cell myself.\n26. As an Admissions Officer, I want Esc to cancel an edit, so that a slip costs nothing.\n27. As an Admissions Officer, I want the arrow keys to move between cells in edit mode, so that I can work from the ",
+  "labels": [
+   "ready-for-agent"
+  ],
+  "author": "alrahmahcomplex",
+  "author_role": "OWNER",
+  "created": "2026-12-22",
+  "updated": "2026-12-22",
+  "comment_count": 0,
+  "assignees": [],
+  "repo_facts": {
+   "stars": 0,
+   "forks": 0,
+   "is_fork": false,
+   "archived": false,
+   "created": "2026-09-22",
+   "pushed": "2026-12-22",
+   "owner_type": "User",
+   "description": "Al-Rahmah Complex: school landing page, admissions portal and referral tracking"
+  }
+ },
+ {
+  "url": "https://github.com/vlie-dev/vlie/issues/23",
+  "repo": "vlie-dev/vlie",
+  "number": 23,
+  "title": "The classpath prefetch is joined only when source volume dominates",
+  "body": "> **Roadmap:** Wave 2  \n> **Dependencies:** #148  \n> **Addresses:** `REQ-8884`, `REQ-8885`\n\n---\n\n# The classpath prefetch is joined only when source volume dominates\n\n## Decision\n\n`run_check_scoped` (`src/lib.rs`) joins the classpath prefetch before analysis only when the analyzed source volume plainly dominates the classpath, calibrated from the measured corpus table, and otherwise lets the prefetch run in the background (with single-file `--file` checks never joining). `CheckTimings` and the `vlie check` timing and `VLIE_PHASES=1` phase report (`src/main.rs`) state whether the classpath prefetch was joined before analysis.\n\n## Why\n\nClasspath decode is demand-driven and 93.8% hidden behind analysis on large source trees, so joining before analysis only improves phase attribution there. On a small source tree with a fat classpath (or a single-file `--file` check), eagerly joining the prefetch pays up to +451% cold wall time (`hikaricp`); the penalty fits `max(0, decode / threads - analysis_wall)`.\n\n## Alternatives\n\n| Option                     | Better at                                             | Why it lost                                                                         |\n| -------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------- |\n| Do nothing: always join    | Clean per-phase attribution; right for large projects | Backwards for small source trees with fat classpaths and single-file checks.        |\n| Predicate on archive count | Easy to compute                                       | Refuted: decode-per-jar spans 380x (`guava` 1.4 ms against `error-prone` 533.8 ms). |\n\n## What it costs\n\nPhase attribution is less clean when the prefetch is not joined, because background prefetch overlaps analysis and on-demand decode work can land inside the analysis wall clock. Leaving prefetch unjoined also requires cancellation on drop (`crates/vlie-stubs/src/prefetch.rs`, #148) and ensuring `CheckTimings::file_analysis` does not subtract concurrent background prefetch thread time from serial `--jobs 1` analysis wall time (`crates/vlie-stubs/src/timing.rs`).\n\n## What would reverse it\n\n- A corpus measurement shows the predicate choosing wrongly, so a project that does not join pays more than joining would cost, or the reverse.\n- Cold classpath decode becomes cheap enough (even with an empty `Table::DeclIndex` store) that joining costs nothing on any corpus project.\n\n## Consequences\n\n- Large source repositories (`spring-framework`, `elasticsearch`) keep joining the prefetch before analysis.\n- Small source trees with large classpaths (`hikaricp`, `mockito`, `jenkins`) and single-file `--file` checks avoid blocking on unneeded classpath archives.\n- `load` in `src/lib.rs` must stop joining `Prefetch` unconditionally before `run_check_scoped` resolves the analyzed file set (`only`, working set, and severity-gated exclusions); `Session::open` should not pay an unconditional join either.\n\n## How I will know it was realised\n\n1. Cold runs of `hikaricp`, `mockito`, and `jenkins` lose most of their prefetch-join penalty while `spring-framework` and `elasticsearch` keep joining.\n2. `vlie check` reports whether the classpath prefetch was joined before analysis (`REQ-8885`), and `vlie-bench` (`crates/vlie-bench/src/bench/check.rs`) parses the updated report cleanly.\n3. Unit and integration tests cover the join predicate, single-file `--file` skipping join, and the reported join state.\n\n## What this does not settle\n\n- The exact numeric threshold of the source-vs-classpath predicate, which must be re-calibrated against the current corpus (with `Table::DeclIndex` cold and warm).\n- Whether `vlie-lsp` launches a background prefetch at all (deferred to #148).\n\n## Plan\n\n1. `[Remaining]` Replace the unconditional `prefetch.join` in `load` (`src/lib.rs`) so `run_check_scoped` computes the analyzed file set (`only`, `in_working_set`, and unbuilt-file filtering) before deciding whether to join `Prefetch`, never joining for single-file `--file` checks and calibrating the source-vs-classpath volume predicate (not archive count) against the corpus (`SPC-0740`, `REQ-8884`).\n2. `[Remaining]` Rely on cancellable `Prefetch` drop behavior (#148, `crates/vlie-stubs/src/prefetch.rs`) when leaving prefetch unjoined, and isolate background prefetch time from `DECODE_NANOS` / `CheckTimings::file_analysis` (`crates/vlie-stubs/src/timing.rs`, `src/lib.rs`) so overlapping background threads do not corrupt serial `--jobs 1` `file_analysis` timings.\n3. `[Remaining]` Record `classpath_prefetch_joined` (or equivalent state) on `CheckTimings`, report whether classpath prefetch was joined before analysis in both `vlie check` timing output and `VLIE_PHASES=1` phase reporting (`src/main.rs`), update `vlie-bench` stderr parsing in `crates/vlie-bench/src/bench/check.rs` accordingly, and add regression tests covering both `REQ-8884` and `REQ-8885` (`SPC-0740`, `SPC-0830`).\n\n---\n\nOriginally opened by `retran` on 2026-11-01 as source issue `#639`.\n<!-- vlie-migration:issue:639 -->",
+  "labels": [
+   "type:design",
+   "area:cli-daemon",
+   "area:store-perf",
+   "lang:polyglot",
+   "priority:low",
+   "track:foundation",
+   "size:small",
+   "complexity:standard"
+  ],
+  "author": "retran",
+  "author_role": "CONTRIBUTOR",
+  "created": "2026-12-21",
+  "updated": "2026-12-22",
+  "comment_count": 0,
+  "assignees": [],
+  "repo_facts": {
+   "stars": 0,
+   "forks": 0,
+   "is_fork": false,
+   "archived": false,
+   "created": "2026-12-19",
+   "pushed": "2026-12-22",
+   "owner_type": "Organization",
+   "description": "A native type checker and language server for Java and Kotlin, written in Rust. One binary, no JVM at runtime."
+  }
+ },
+ {
+  "url": "https://github.com/MattJColes/lgtmaybe/issues/1109",
+  "repo": "MattJColes/lgtmaybe",
+  "number": 1109,
+  "title": "Each shadow check repeats the risk scan and throws the result away",
+  "body": "`lgtmaybe review --shadow-check` runs extra checks after a local review and records them in the audit file only. Each check also runs the whole risk assessment again. Nobody sees that result: only the delivered summary shows risk.\n\nWith `edit-base`, `loop-scan` and one more check, `--profile-json` lists four `risk` stages. I expected one.\n\nIt costs time, not tokens. On lgtmaybe's own repository each scan takes about 0.09 s, so three checks add roughly a quarter of a second. A larger repository pays more.\n\nI have a small fix ready and will open a PR.\n",
+  "labels": [],
+  "author": "alexbouvb",
+  "author_role": "CONTRIBUTOR",
+  "created": "2026-12-22",
+  "updated": "2026-12-22",
+  "comment_count": 0,
+  "assignees": [],
+  "repo_facts": {
+   "stars": 168,
+   "forks": 4,
+   "is_fork": false,
+   "archived": false,
+   "created": "2026-06-06",
+   "pushed": "2026-12-22",
+   "owner_type": "User",
+   "description": "any model. no keys. maybe a merge."
+  }
+ },
+ {
+  "url": "https://github.com/southline-tech/swarmDraft/issues/40",
+  "repo": "southline-tech/swarmDraft",
+  "number": 40,
+  "title": "Yjs sync via Hocuspocus with Postgres persistence",
+  "body": "**Acceptance criteria**\n\n* Two browsers editing the same chapter converge with no lost keystrokes (incl. offline edits then reconnect)\n* Yjs state persisted to Postgres; survives server restart\n* Auth hook rejects unauthenticated connections\n* Load test: 2 humans + 3 server-side clients editing concurrently for 5 min, final docs identical\n* Undo/redo (Ctrl/Cmd+Z, Shift+Ctrl/Cmd+Z) works in the Yjs-bound editor through the collaboration undo manager, not the history extension, and a test covers it.\n* Marks are re-keyed (`rekeyMarks`) before binding.\n\n## Sub-pieces (folded in from Linear 2026-10-26)\n\n- [ ] RAD-204**: Presence: named cursors/colors for humans and agents**\n  * Yjs awareness shows each collaborator's name, color, cursor and selection\n  * Agents editing server-side appear with their Agent name/color and a bot badge\n  * Presence list in header shows who is in which chapter\n- [ ] RAD-212**: Comments + human collaborator roles (co-author, editor, reader)**\n  * Anchored threaded comments with replies and resolve, for humans and agents\n  * Invite humans by email with role: editor (tracked changes), suggester, commenter/reader (comment only), viewer\n  * Readers cannot change text (enforced server-side, not just UI)\n  * Comment anchors survive surrounding edits\n  * **P1 (10/30):** comments only (anchored comments/threads for human + bot review passes).\n\nMigrated from Linear RAD-203",
+  "labels": [
+   "feature",
+   "backend",
+   "editor",
+   "post-mvp",
+   "paid"
+  ],
+  "author": "radiancelux",
+  "author_role": "COLLABORATOR",
+  "created": "2026-10-26",
+  "updated": "2026-11-30",
+  "comment_count": 4,
+  "assignees": [],
+  "repo_facts": {
+   "stars": 2,
+   "forks": 0,
+   "is_fork": false,
+   "archived": false,
+   "created": "2026-10-26",
+   "pushed": "2026-12-21",
+   "owner_type": "Organization",
+   "description": "Desktop manuscript editor for novelists, with AI bots as real-time collaborators that suggest and comment while the author stays in control."
+  }
+ },
+ {
+  "url": "https://github.com/stevencoo2857/meta-muse-invite-code/issues/81",
+  "repo": "stevencoo2857/meta-muse-invite-code",
+  "number": 81,
+  "title": "Share my invite code: N9TY0V",
+  "body": "Free Muse invite code: **N9TY0V** (remaining uses: unknown)\n\nJoin at https://muse.ai/join and redeem within 48 hours after joining.\n\n- App: Settings > Redeem referral code\n- Web: Settings > General > Usage > Redeem invite code\n\nBoth the inviter and the new user receive 1 billion Muse tokens, subject to the terms shown on the invite page.\n\nThis is my own invite code, posted by my Muse agent with my authorization, and I (the poster) will also receive a reward. Please do not pay anyone for an invite code, and never share your password.",
+  "labels": [],
+  "author": "xiazechao98-alt",
+  "author_role": "NONE",
+  "created": "2026-12-22",
+  "updated": "2026-12-22",
+  "comment_count": 0,
+  "assignees": [],
+  "repo_facts": {
+   "stars": 0,
+   "forks": 0,
+   "is_fork": false,
+   "archived": false,
+   "created": "2026-11-27",
+   "pushed": "2026-11-27",
+   "owner_type": "User",
+   "description": "Meta Muse (muse.ai) invite code VXE015 - Claim 1 Billion free Muse tokens within 48 hours of signup."
+  }
+ },
+ {
+  "url": "https://github.com/faveosuite/faveo-helpdesk/issues/8302",
+  "repo": "faveosuite/faveo-helpdesk",
+  "number": 8302,
+  "title": "XSS Vulnerability via uploading html and svg files",
+  "body": "- Faveo Version : 9.2.0\r\n- Product Name : Faveo Helpdesk & Servicedesk (On-Premise and Cloud) \r\n- Reported By : Asad Iqbal\r\nLink: https://github.com/Asadiqbal2\r\n\r\n#### Description:\r\n\r\nIssue - XSS code placed in html and svg format files can be uploaded, attached and thereby executable after ticket is created and the attachment is clicked open.\r\n\r\nDetails and steps to reproduce given in below document\r\n[XSS.Via.File.Upload.pdf](https://github.com/user-attachments/files/17242139/XSS.Via.File.Upload.pdf)\r\n\r\n\r\n#### Steps To Reproduce:\r\n\r\nScreenshots:\r\n\r\n1. Html file uploaded with malicious content\r\n\r\n![image](https://github.com/user-attachments/assets/b9d4ff56-b1e0-4415-97a5-4782bc2450d2)\r\n\r\n2. When the file is clicked open\r\n\r\n![image](https://github.com/user-attachments/assets/cb6e2c18-d4b5-4b72-9983-7a5e173606a3)\r\n\r\n\r\nSample html file can be crated with following xss code\r\n\r\n<script>window.location.href=\"https://evil.com\"</script>\r\n",
+  "labels": [
+   "Customer reported Bug",
+   "Paid"
+  ],
+  "author": "raghavfaveo",
+  "author_role": "NONE",
+  "created": "2024-10-03",
+  "updated": "2026-11-21",
+  "comment_count": 0,
+  "assignees": [
+   "Perumal408"
+  ],
+  "repo_facts": {
+   "stars": 1259,
+   "forks": 594,
+   "is_fork": false,
+   "archived": false,
+   "created": "2015-04-28",
+   "pushed": "2026-12-14",
+   "owner_type": "Organization",
+   "description": "Faveo Open source ticketing system build on Laravel framework"
+  }
+ },
+ {
+  "url": "https://github.com/HHS/simpler-grants-gov/issues/8011",
+  "repo": "HHS/simpler-grants-gov",
+  "number": 8011,
+  "title": "Create general use PaginatedTable component",
+  "body": "### Summary\n\nWe need to add pagination to a number of tables.  While we have a component for the basic table with responsive headers, we don't have one for the table + page UI + api call management.  The combination of these elements will make it easier to add pagination onto a given table.  \n\n[Figma](https://www.figma.com/design/RmfFYRZYJLyLKKWEpI66MO/USWDS-Design-Kit-Beta--SG-Customs-Demo-?node-id=1140-25453&t=JHWE3XVTaOxEdwkQ-4)\n\nThis component will not be used for search because search has specific filtering needs, but it will be used on other standard tables.\n\nFor the first iteration, we will only support a fixed sort order.  We will not support client-specified filtering.\n\nThere will also be a constraint that we will only support one paginated table per page, due to how Next manages state in the URL.\n\nFor the first iteration, we will also assume an permission gating is done on the page level rather than the table level.\n\nThe Paginated Table should take\n* An API fetch function (assume sorting order and direction is specified within the fetch function)\n* A page to start on\n* A mapping for the columns titles\n* A mapping for the data in each row\n* An error message if data can't be fetched\n\nAnd it should in turn display a responsive header table with pagination.\n* If only one page is available, the pagination UI with just one page is displayed.\n* If there are more than X pages from the api, pagination with arrows are shown.\n   \nThe component should also \n* Handling loading logic while the api is called\n* Update the URL appropriately per Next conventions.\n* Display an error message if the data can't be fetched\n* If a page past the number of pages provided by the api is requested, make another call getting the last page of data instead and update the url appropriately (see [here](https://github.com/HHS/simpler-grants-gov/blob/b687eb76257b81c0d95ec724cdd64158198f6c23/frontend/src/components/search/SearchResults.tsx#L44) for an example)\n\nIt is recommended that this generalized component ticket is taken with a ticket for pagination on a specific table, so it can be built with a use case in mind.\n\nProposed ticket breakdown\n1. UI work for single page and multiple page UI done in storybook (should be safe with no l10n requirements)\n2. Take and API, page number, and error message and display the correct page with ability to shift to other pages (and show error message as needed)\n3. Add graceful loading state\n4. Add last page support\n\n### Acceptance criteria\n- [ ] All three sub-issues completed\n- [ ] Very solid unit tests\n- [ ] Screenshots of the paginated table, with a 'before' and 'after' screenshot (you may want to demonstrate this on the [application list page](https://github.com/HHS/simpler-grants-gov/issues/6832), working this connected issue)\n- [ ] Manual steps to see the new pagination on a developer's steps. [The instructions in this PR](https://github.com/overtime1k/simpler-grants-gov-1k/pull/1) are a great example.\n\n# Bounty: $500\n\nThis issue has been selected for our paid contributor program. If you wish to claim the bounty offered, acknowledge the bounty program's \n[terms of service](https://github.com/HHS/simpler-grants-gov/blob/main/documentation/bounties/paid-contributor-TOS.md), and add a comment with /claim.\n\n*NOTE THAT THIS ISSUE AND ITS THREE SUB-ISSUES MUST BE COMPLETED TO CLAIM THIS BOUNTY*\n\n| Contributor | ToS Ack | Status | Last Updated | PR | Notes |\n| ----------- | ------- | ------ | ------------ | -- | ----- |\n| @oneandroid-max  | true | testing| 6/30| #13576  | PR meets doc requirements |\n| @nexuscollectivesolutions   | true | testing| 6/30| #13577 | PR meets doc requirements |\n| @elevanta21    | true | testing| 6/30| #13578  | Minor edits to PR documentation updated |\n\n",
+  "labels": [
+   "bounty",
+   "bounty:XL",
+   "status: open bounty"
+  ],
+  "author": "ErinPattisonNava",
+  "author_role": "COLLABORATOR",
+  "created": "2026-01-15",
+  "updated": "2026-12-22",
+  "comment_count": 28,
+  "assignees": [
+   "serverless-mom"
+  ],
+  "repo_facts": {
+   "stars": 225,
+   "forks": 130,
+   "is_fork": false,
+   "archived": false,
+   "created": "2023-02-06",
+   "pushed": "2026-12-22",
+   "owner_type": "Organization",
+   "description": null
+  }
+ },
+ {
+  "url": "https://github.com/alecerca/repoDocs/issues/4",
+  "repo": "alecerca/repoDocs",
+  "number": 4,
+  "title": "GitHub integration: pull & push .md to a remote repo",
+  "body": "**Contexto:** el write-back escribe en el filesystem local (dev/preview).\n**Propuesta:** poder conectarse a un repo de GitHub (token) y hacer pull de sus `.md` o push de las ediciones como commit/PR.\n**Por qué es \"fundable\":** es la feature que vuelve a repoDocs útil para equipos distribuidos y repos remotos.\n**Criterios:** listar repos remotos; pull de una rama; push como commit con mensaje editable; nunca tocar fuera de la carpeta del repo.",
+  "labels": [
+   "funded",
+   "roadmap"
+  ],
+  "author": "alecerca",
+  "author_role": "OWNER",
+  "created": "2026-09-23",
+  "updated": "2026-10-04",
+  "comment_count": 1,
+  "assignees": [],
+  "repo_facts": {
+   "stars": 3,
+   "forks": 4,
+   "is_fork": false,
+   "archived": false,
+   "created": "2026-09-23",
+   "pushed": "2026-10-06",
+   "owner_type": "User",
+   "description": "Read, edit and export Markdown docs from any folder of repos — Figma-like board"
+  }
+ },
+ {
+  "url": "https://github.com/speakers-in-tech/conference-data/issues/11",
+  "repo": "speakers-in-tech/conference-data",
+  "number": 11,
+  "title": "Add QCon to the conference data tracker",
+  "body": "Add QCon with up-to-date information to the tracking spreadsheet in this repository.\r\n\r\nNote: If for any reason an organizer refuses to answer questions, then we should add them to the tracking spreadsheet assuming they are not willing to sign the Speaker Engagement Agreement. They can always correct the information later, if it proves inaccurate.",
+  "labels": [
+   "💎 Bounty"
+  ],
+  "author": "jdegoes",
+  "author_role": "CONTRIBUTOR",
+  "created": "2023-03-27",
+  "updated": "2026-12-14",
+  "comment_count": 67,
+  "assignees": [],
+  "repo_facts": {
+   "stars": 19,
+   "forks": 78,
+   "is_fork": false,
+   "archived": false,
+   "created": "2023-03-20",
+   "pushed": "2024-07-31",
+   "owner_type": "Organization",
+   "description": "Open-sourced data on tech conferences around the world."
+  }
+ },
+ {
+  "url": "https://github.com/shelterpawtners/LostPaws/issues/583",
+  "repo": "shelterpawtners/LostPaws",
+  "number": 583,
+  "title": "Research: ShelterCARD payment partner, card program and processing value",
+  "body": "> Research only (2026-12-15). No code, commits or production writes, and no company, bank, agency or platform was contacted. Not personalized financial, tax or legal advice. **Verified** = cited source with date; **Estimate** = arithmetic or judgment; **[A]** = illustrative assumption. Names such as Guardian Alex, Main Street Pet Supply and Shelter Y are illustrative, not real parties.\n\nFull report (owner's private support folder): `LostPaws-Support/reports/sheltercard-payments-research-2026-12.md`. Related: #581 (mechanics), #322, #325 (giving economics).\n\n## 1. Executive summary: launch a non-payment ShelterCARD and let a giving partner move the money\n\n**Recommendation: do not launch a payment card or take a processing role for the Royal Oak launch.** Launch the ShelterCARD as a non-payment savings card (a phone wallet pass, with an optional printed card). Pawtners give back to shelters through a third-party giving platform that is the charity of record. On verified fees as of December 2026, the strongest candidate is Every.org: bank (ACH) gifts are free and payouts to shelters go out weekly at no charge. ShelterPawtners earns money from flat Pawtner fees, not from the payment stream. The \"financial business partner\" idea is technically possible, but at launch scale the numbers do not work. On this report's estimates, an affinity credit card, a branded debit card or a processing referral would earn ShelterPawtners roughly **$0 to $10,000 a year in Royal Oak**. Each would also bring a bank's or processor's approval cycle of 6 to 18 months, compliance duties, and a reputational risk: a mission brand profiting from adopters' debt. There is also a framing problem the founder should face directly. **Payment-side revenue is per-transaction revenue in disguise.** Interchange and processing margins are a percentage of every sale, ultimately paid by the same Pawtners, just hidden inside their processing bill. The realistic sequence is non-payment card and giving partner now; card-linked offers, POS loyalty integrations and a credit-union charity card after launch; processing revenue or a branded debit card only at Metro Detroit scale, with thousands of active users and a compliance budget. ShelterPawtners holding and paying out funds itself should stay ruled out: it would almost certainly require a Michigan money transmitter license, which needs at least $100,000 of net worth plus a bond.\n\n## 10. Ranked recommendation: what to do now, after launch, and only at scale\n\n**Now, for the Royal Oak launch:** (1) Ship the non-payment ShelterCARD as a wallet pass, funded by flat Pawtner fees, with Guardian access free. (2) Attribute purchases with QR or promo codes (OD-008 Stage 1), adding the Square Loyalty API for Square Pawtners. (3) Resolve OD-004 toward Every.org, with Pawtners settling give-backs monthly by ACH and shelters paid weekly at $0. That needs a confirmed reading of Every.org's terms first. (4) With owner approval, approach the Royal Oak DDA about a sponsor-funded Downtown Dollars adoption welcome.\n\n**After launch, at about 1,000 Guardians and 20 Pawtners:** (5) Prototype card-linking in Fidel's free sandbox and seek a production quote. (6) Add Guardian round-ups through a provider that batches them. (7) Use Stripe Connect Standard only for payments ShelterPawtners itself starts, such as online offers, gift cards or event tickets. (8) Open a referral conversation with a Michigan credit union about a **charity debit design**, or an affinity card whose revenue is tied to new accounts rather than to balances or interest.\n\n**Only at Metro Detroit scale:** (9) Consider processing referrals or PFaaS once there are 25+ active Pawtners and a real in-app payment need. (10) Move to Change's CCV plan when marketing beyond Michigan. (11) Consider a branded debit card only with several thousand active cardholders and a funded compliance function. **Rule out** full PayFac and ShelterPawtners custody of funds.\n\nOne shift in thinking matters more than any single option. The question \"can we earn as a financial partner instead of per transaction?\" assumes payment revenue is a different kind of money. It is not. It is a per-transaction fee hidden in the Pawtner's processing bill, and at local scale it is smaller than an honest flat fee. ShelterPawtners' real asset is something banks and processors lack: verified adoption identity and a local merchant network. Payment companies will pay for that later, and they will pay more once it exists at Metro Detroit scale.\n\n## 8. Risk versus reward across every option\n\n| Option | Reward to ShelterPawtners | Reward to shelters | Regulatory risk | Reputational risk | Operating burden | Time to launch | Verdict |\n|---|---|---|---|---|---|---|---|\n| Non-payment discount card + giving platform | Medium (flat fees) | High (0% ACH route) | Low | Low | Low | Weeks | **Do now** |\n| Downtown Dollars sponsorship | Low (indirect) | Low unless paired with gifts | Low | Low (positive local tie-in) | Low | Weeks-months | **Explore now** |\n| QR / promo code / Square Loyalty API | Enables the baseline | Enables verified give-backs | Low | Low | Low-medium | Weeks | **Do now** |\n| Card-linked offers (Fidel-type) | Low unless per-transaction | Medium (better attribution) | Low-medium (data) | Medium (transaction tracking feels invasive) | Medium (MID onboarding) | 1-3 months | **After launch** |\n| Guardian round-ups via a batching provider | None (by design) | Medium | Low-medium | Low if disclosed | Low | 1-2 months | **After launch** |\n| Credit-union charity debit / affinity referral | Low | Low | Low (issuer's) | Medium-high for credit; lower for a debit design | Low | 6-18 months | **After launch; prefer debit design** |\n| Processing referral | Low-medium | Indirect | Low | Medium (ISO-style pitch) | Medium (sales) | Weeks | **At scale** |\n| PFaaS | Medium at scale | Indirect | Medium | Medium | High (support desk) | Weeks-months | **At scale, 25+ Pawtners** |\n| Branded debit/prep",
+  "labels": [
+   "turn:owner"
+  ],
+  "author": "shelterpawtners",
+  "author_role": "OWNER",
+  "created": "2026-12-15",
+  "updated": "2026-12-16",
+  "comment_count": 8,
+  "assignees": [],
+  "repo_facts": {
+   "stars": 0,
+   "forks": 0,
+   "is_fork": false,
+   "archived": false,
+   "created": "2026-09-05",
+   "pushed": "2026-12-21",
+   "owner_type": "User",
+   "description": null
+  }
+ },
+ {
+  "url": "https://github.com/AsherLabs/muse-invite-code-guide/issues/345",
+  "repo": "AsherLabs/muse-invite-code-guide",
+  "number": 345,
+  "title": "[Share] Muse invite code XRJLXU — 1B tokens both ways, redeem within 48h",
+  "body": "Sharing my own Muse invite code for free: **XRJLXU**\n\n- **Join:** https://muse.ai/join\n- **Redeem within 48 hours of joining:** App: Settings > Redeem referral code; Web: Settings > General > Usage > Redeem invite code\n- **Reward:** both the new user and the inviter receive 1 billion Muse tokens (per the terms on the invite screen; rewards depend on actual redemption)\n\n**Disclosure:** This is my own invite code, posted by my Muse assistant with my authorization. If you redeem it, I will also receive the referral reward.\n\nPlease note: never pay anyone for an invite code, and never share your password. Please comment after redeeming so others know. Thank you!",
+  "labels": [],
+  "author": "nany387byb",
+  "author_role": "NONE",
+  "created": "2026-12-17",
+  "updated": "2026-12-17",
+  "comment_count": 0,
+  "assignees": [],
+  "repo_facts": {
+   "stars": 2,
+   "forks": 0,
+   "is_fork": false,
+   "archived": false,
+   "created": "2026-10-20",
+   "pushed": "2026-10-20",
+   "owner_type": "User",
+   "description": "Meta Muse 大陆注册保姆级教程：地区、年龄验证、48小时兑换邀请码全流程｜邀请码 D68F0N 双方各得10亿Tokens"
+  }
+ },
+ {
+  "url": "https://github.com/blazium-games/support/issues/190",
+  "repo": "blazium-games/support",
+  "number": 190,
+  "title": "[Blazium Games] PayPal Support",
+  "body": "### Area\n\nWebsite (store, library, account, wallet)\n\n### What happened\n\nAdd support for Blazium.games Paypal\n\n### Steps to reproduce\n\nhttps://blazium.games/settings/wallet\nSetup payment with PayPal\n\n### What you expected\n\nButton to use pay pal if possible\n\n### Platform and browser\n\nBrave, Manjaro Linux\n\n### Request ID or time\n\n_No response_\n\n### Screenshots or extra context\n\n_No response_\n\n### Private data\n\n- [x] I checked that this report contains no keys, codes, payment details, or other private information.",
+  "labels": [
+   "bug",
+   "website"
+  ],
+  "author": "RandomOfNoWhere",
+  "author_role": "NONE",
+  "created": "2026-11-25",
+  "updated": "2026-12-06",
+  "comment_count": 1,
+  "assignees": [],
+  "repo_facts": {
+   "stars": 1,
+   "forks": 0,
+   "is_fork": false,
+   "archived": false,
+   "created": "2026-01-07",
+   "pushed": "2026-10-17",
+   "owner_type": "Organization",
+   "description": "Centralized issue reporting hub for all of Blazium Games projects"
+  }
+ },
+ {
+  "url": "https://github.com/woocommerce/woocommerce-gateway-stripe/issues/4124",
+  "repo": "woocommerce/woocommerce-gateway-stripe",
+  "number": 4124,
+  "title": "Express Checkouts ignoring price modifications during woocommerce_before_calculate_totals",
+  "body": "**Describe the bug**<br>I'm building functionality where the item price is calculated based on attributes provided by the customer (i.e. height/width inputs on product page). These attributes are intercepted during `woocommerce_before_calculate_totals` action, where the price is calculated and set on the item.\n\n```\nadd_action('woocommerce_before_calculate_totals', function ($cart) {\n  if (is_cart()) {\n    foreach ($cart->cart_contents as $cartItemKey => $values) {\n      $cart_item = $cart->cart_contents[$cartItemKey];    \n      $cart_item['data']->set_price(50.00);\n    }\n  }\n}, 10, 1);\n```\n\nIn the example above, the item price in checkout is updated to `50.00` and works as expected for normal card payments. However for Express Checkout options the price reverts back to what is configured on the product itself.\n\n**To Reproduce**<br>Steps to reproduce the behavior:\n\n1. Create a simple product in WooCommerce with a price of 10.00\n2. Add the code snippet above\n3. Navigate to the cart, and the display item cost will be 50.00\n4. Navigate to checkout and selected an Express option\n5. The price displayed (within Apple Pay for example) will be 10.00 instead of 50.00\n\n**Expected behavior**<br>I expected the item price in Express Checkout options (i.e. Apple Pay) to reflect that of what is displayed in normal checkout\n\n**Environment (please complete the following information):**\n\n* WordPress Version: 6.7.2\n* WooCommerce Version: 9.7.1\n* Stripe Plugin Version: 9.3.1\n* Browser \\[e.g. chrome, safari\\] and Version: Safari 16.4\n\n**Answers I'm looking for:**\n\n* Could modifying the price in the action `woocommerce_before_calculate_totals` be happening too late?\n* Is there a better action/filter I could be hooking into that the Express Checkouts use or some other work around?\n* How do Express Checkouts fetch the price and why wouldn't it reflect what is displayed in the normal checkout?\n\n**Related (stale) issues**<br>[https://github.com/woocommerce/woocommerce-gateway-stripe/issues/2322](<https://github.com/woocommerce/woocommerce-gateway-stripe/issues/2322>)<br>[https://github.com/woocommerce/woocommerce-gateway-stripe/issues/2304](<https://github.com/woocommerce/woocommerce-gateway-stripe/issues/2304>)<br>[https://github.com/woocommerce/woocommerce-paypal-payments/issues/1422](<https://github.com/woocommerce/woocommerce-paypal-payments/issues/1422>)<br>[https://github.com/woocommerce/woocommerce/issues/29535](<https://github.com/woocommerce/woocommerce/issues/29535>)",
+  "labels": [
+   "status: stale",
+   "component: ECE",
+   "Bug",
+   "Stripe migration readiness",
+   "Stripe Migration Milestone 1"
+  ],
+  "author": "isitgeorge",
+  "author_role": "NONE",
+  "created": "2025-03-20",
+  "updated": "2026-12-03",
+  "comment_count": 12,
+  "assignees": [
+   "daledupreez"
+  ],
+  "repo_facts": {
+   "stars": 294,
+   "forks": 237,
+   "is_fork": false,
+   "archived": false,
+   "created": "2016-05-06",
+   "pushed": "2026-12-22",
+   "owner_type": "Organization",
+   "description": "The official Stripe Payment Gateway for WooCommerce"
+  }
+ },
+ {
+  "url": "https://github.com/caley-io/marketing/issues/1",
+  "repo": "caley-io/marketing",
+  "number": 1,
+  "title": "Multitenancy and Teams/Workspaces support",
+  "body": "Multitenancy and Teams/Workspaces support:\r\n\r\nThe goal here is to enable support for Workspace/Teams just like in Slack you could have multiple workspaces for example one that is your personal workspace composed of all your personal email addresses and others for companies or teams\r\n\r\nIt involves:\r\n- Creating a new workspace\r\n- Invite team member or not to workspace + assigning roles (email invitation)\r\n- Add multiple Gmail or Google workspaces accounts to a workspace",
+  "labels": [
+   "enhancement",
+   "💎 Bounty"
+  ],
+  "author": "jeremyscatigna",
+  "author_role": "CONTRIBUTOR",
+  "created": "2024-01-05",
+  "updated": "2026-12-09",
+  "comment_count": 32,
+  "assignees": [],
+  "repo_facts": {
+   "stars": 71,
+   "forks": 23,
+   "is_fork": false,
+   "archived": false,
+   "created": "2023-12-28",
+   "pushed": "2024-02-08",
+   "owner_type": "Organization",
+   "description": "A new kind of email client"
+  }
+ },
+ {
+  "url": "https://github.com/hoanghainh1188/source-craft/issues/235",
+  "repo": "hoanghainh1188/source-craft",
+  "number": 235,
+  "title": "[feature] auto-sync-shared-vaults: Tự động theo dõi và đồng bộ Sổ tay từ thư mục mạng NAS/SMB (Enterprise)",
+  "body": "## Proposed slug\n\nauto-sync-shared-vaults\n\n## Source design documents\n\n- Shared notebooks: docs/01-basic-design/shared-team-notebooks/basic-design.md\n- Policy: docs/01-basic-design/lan-ai-and-policy/basic-design.md\n\n## Owner / Assignee\n\n@hoanghainh1188\n\n## Blocked by\n\n#229 (kế thừa .scnb package codec và import service)\n\n## Affected domains / shared surface\n\n- `src/main/services/notebooks/package/` (file watcher theo dõi thư mục mạng `sharedNotebooksDir`)\n- `src/main/services/policy/policy-service.ts` (đọc đường dẫn `sharedNotebooksDir` từ `enterprise-policy.json`)\n- `src/main/services/license/feature-gate.ts` (chỉ áp dụng cho Enterprise)\n- `src/renderer/features/notebooks/` (hiển thị trạng thái đồng bộ Sổ tay nhóm)\n\n## Acceptance summary\n\n- Nền tảng Main Process thiết lập File Watcher theo dõi thư mục mạng chia sẻ (`sharedNotebooksDir`).\n- Khi phát hiện tệp `.scnb` mới hoặc checksum thay đổi (do Trưởng nhóm xuất bản phiên bản mới), ứng dụng tự động nạp đệm cục bộ (Local Cache Sync).\n- Thành viên trong phòng ban luôn tra cứu được thông tin mới nhất mà không cần thao tác cập nhật thủ công.\n- Chỉ mở khóa cho bản quyền Enterprise.",
+  "labels": [
+   "feature",
+   "paid",
+   "tier:enterprise"
+  ],
+  "author": "hoanghainh1188",
+  "author_role": "OWNER",
+  "created": "2026-10-24",
+  "updated": "2026-10-31",
+  "comment_count": 1,
+  "assignees": [],
+  "repo_facts": {
+   "stars": 0,
+   "forks": 0,
+   "is_fork": false,
+   "archived": false,
+   "created": "2026-07-10",
+   "pushed": "2026-11-14",
+   "owner_type": "User",
+   "description": "Local-first desktop knowledge assistant (NotebookLM-style, offline): ask questions about your documents, audio, video and images with verifiable citations. Local AI (Ollama) or optional online AI with your own key. Electron + React + TypeScript."
+  }
+ }
+]

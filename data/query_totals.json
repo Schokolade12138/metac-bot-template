@@ -1,0 +1,22 @@
+{
+ "is:issue is:open label:\"💎 Bounty\" updated:>2026-10-01": 306,
+ "is:issue is:open label:\"💎 Bounty\" created:>2026-06-01": 123,
+ "is:issue is:open label:bounty created:>2026-10-15": 1247,
+ "is:issue is:open label:bounty updated:>2026-12-01 comments:>1": 422,
+ "is:issue is:open label:bounties updated:>2026-10-01": 49,
+ "is:issue is:open label:\"paid\" updated:>2026-10-01": 52,
+ "is:issue is:open label:\"funded\" updated:>2026-10-01": 26,
+ "is:issue is:open label:\"has bounty\" updated:>2026-06-01": 2,
+ "is:issue is:open label:\"reward\" updated:>2026-10-01": 24,
+ "is:issue is:open \"bounty\" \"USD\" in:title,body created:>2026-11-01": 557,
+ "is:issue is:open \"bounty\" \"EUR\" in:title,body updated:>2026-10-01": 37,
+ "is:issue is:open \"opencollective\" \"bounty\" updated:>2026-10-01": 186,
+ "is:issue is:open \"boss.dev\" updated:>2026-06-01": 6,
+ "is:issue is:open \"issuehunt\" updated:>2026-10-01": 0,
+ "is:issue is:open \"algora.io\" updated:>2026-10-01": 109,
+ "is:issue is:open \"opire.dev\" updated:>2026-06-01": 62,
+ "is:issue is:open \"will pay\" \"PayPal\" updated:>2026-10-01": 91,
+ "is:issue is:open \"paid\" \"freelance\" \"looking for\" in:title created:>2026-10-01": 0,
+ "is:issue is:open \"I will pay\" in:body created:>2026-10-01": 150,
+ "is:issue is:open repo:Expensify/App label:\"Help Wanted\"": 7
+}
