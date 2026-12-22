@@ -1,0 +1,2615 @@
+[
+ {
+  "url": "https://github.com/tenstorrent/tt-metal/issues/65437",
+  "repo": "tenstorrent/tt-metal",
+  "number": 65437,
+  "title": "[Bounty $2,000] Restore OpenVLA execution and action correctness",
+  "body": "# 📝 Background\n\nOpenVLA (openvla/openvla-7b) in models/experimental/openvla has reported runtime failures on a single Wormhole N150 and produces robot actions that do not align with the Hugging Face reference. The report attributes the output errors to three issues: missing SigLIP positional embeddings, missing Q/K weight permutation, and an off-by-one error when assembling the action-token sequence.\n\nThe submitted fixes were tested on N150. This bounty is for a working, tested OpenVLA path—not a performance optimization or a real-robot benchmark.\n\n# 🎯 What Success Looks Like\n\nSubmit one PR that satisfies all criteria below:\n- OpenVLA initializes and runs end-to-end inference on a single Wormhole N150 using the repository’s supported environment, without manual runtime patches.\n- SigLIP patch embeddings include the checkpoint’s positional embeddings, and a deterministic regression test compares the resulting features with the Hugging Face reference.\n- Q/K weights are mapped into the layout expected by the OpenVLA attention/RoPE path. A regression test compares intermediate language-model outputs with the Hugging Face reference.\n- predict_action returns the action tokens in the correct sequence, including the first action token produced during prefill; it does not shift action dimensions or use the EOS token as an action dimension.\n- Automated regression coverage checks SigLIP features, early-layer logits or hidden states, and decoded actions against a fixed reference checkpoint and fixed inputs. Document the reference environment and the numerical tolerances; agree those tolerances with the OpenVLA owner before final review. Include at least one stable case that checks token ordering explicitly.\n- The N150 end-to-end test and relevant existing OpenVLA tests pass. Provide the exact commands and test results in the PR.\n- No unrelated model behavior or test failures are introduced. Performance optimization, N300/T3K/Blackhole validation, and a LIBERO/Bridge or other robot benchmark are out of scope.\n\n# 💡 Problem to Solve\n\nThe report identifies three correctness defects:\n\n- The SigLIP path applies patch embeddings without adding the checkpoint’s pos_embed before the encoder.\n- OpenVLA’s Hugging Face-to-Meta key mapping renames weights but does not apply the Q/K permutation used by the TT-Transformers loader for the configured RoPE layout.\n- The action decoder keeps the prefill-produced first action token separately, then returns later decode tokens as the action sequence, shifting the action dimensions and allowing EOS to be interpreted as the gripper action.\n- It also reports seven N150 runtime blockers on the reported baseline (07fac6de536):\n- Transformers accesses language_model before initialization in _supports_sdpa.\n- post_init calls tie_weights with an unsupported argument.\n- generate passes a cache object that fails an assertion.\n- OpenVLA passes the string \"prefill\" where the TT-Transformers API expects Mode.PREFILL.\n- Prefill RoPE uses the row-major cosine matrix instead of the prefill-specific slice.\n- The timm version check rejects a version allowed by the declared dependency range.\n- The test requests FABRIC_1D on a one-chip mesh, which is rejected by current fabric initialization.\n- Before opening the bounty, confirm which reported runtime failures still reproduce on current main; remove any already-resolved items from the final scope. The reported pre-existing test_siglip_intermediate failure is not part of this bounty unless the owner confirms it is required to validate these fixes.\n\n\nOriginal model integration: [PR #34985](https://github.com/tenstorrent/tt-metal/pull/34985).\n\n\nThis bounty is subject to the [Tenstorrent Bounty Program Terms & Conditions](https://docs.tenstorrent.com/bounty_terms.html).",
+  "labels": [
+   "bounty",
+   "bounty_difficulty/medium"
+  ],
+  "author": "jberkowitzTT",
+  "author_role": "CONTRIBUTOR",
+  "created": "2026-11-12",
+  "updated": "2026-12-22",
+  "comment_count": 10,
+  "assignees": [
+   "singhharsh1708"
+  ],
+  "repo_facts": {
+   "stars": 189,
+   "forks": 895,
+   "is_fork": false,
+   "archived": false,
+   "created": "2023-02-13",
+   "pushed": "2026-12-22",
+   "owner_type": "Organization",
+   "description": ":metal: TT-NN operator library, and TT-Metalium low level kernel programming model."
+  },
+  "triage": {
+   "kind": "paid_task",
+   "still_open": "unclear",
+   "reward_usd": 3000,
+   "score": 99,
+   "reason": "added by payer search"
+  },
+  "prs_mentioning_this_number": [
+   {
+    "url": "https://github.com/tenstorrent/tt-metal/pull/68426",
+    "title": "Fix OpenVLA execution correctness (bounty #65437)",
+    "by": "scienceguy",
+    "created": "2026-12-04",
+    "state": "open",
+    "snippets": [
+     "Summary\n\nFixes three correctness defects in OpenVLA reported in issue #65437:\n\n1. Missing Q/K Weight Permutation (RoPE Compatibility)\n\n  - Added reverse_permute() and reverse_permute_1d() functions"
+    ]
+   },
+   {
+    "url": "https://github.com/tenstorrent/tt-metal/pull/65601",
+    "title": "OpenVLA: Restore SigLIP pos_embed, Q/K RoPE permutation, and N150 execution correctness",
+    "by": "SuperPiIot",
+    "created": "2026-11-14",
+    "state": "open",
+    "snippets": [
+     "Fixes #65437\n\nSummary\n\nRestores OpenVLA execution on Wormhole N150 and aligns predicted action tokens with HuggingFace reference execution:\n\n  - SigLIP Patch + Position Embeddings (models",
+     "@jberkowitzTT ready for review CI run for\n#65437 whenever convenient!"
+    ]
+   },
+   {
+    "url": "https://github.com/tenstorrent/tt-metal/pull/65605",
+    "title": "[openvla] Fix SigLIP pos_embed, Q/K layout, action offset and run-time breaks",
+    "by": "singhharsh1708",
+    "created": "2026-11-14",
+    "state": "open",
+    "snippets": [
+     "\ntrailing slash, Mode.PREFILL, TILE RoPE matrices, the timm version check and one-chip fabric. On device, unsupported\ngeneration options, padding and non-action tokens now raise.\n\nFixes #65437\n\nNotes for",
+     "s --timeout=1800\npytest models/experimental/openvla/tests/test_dinov2_pcc.py -v -s\npytest models/experimental/openvla/tests/test_siglip_pcc.py -v -s   # test_siglip_intermediate is a known failure (#65437"
+    ]
+   },
+   {
+    "url": "https://github.com/tenstorrent/tt-metal/pull/65566",
+    "title": "Fix: [Bounty $2,000] Restore OpenVLA execution and action correctness (Resolves #65437)",
+    "by": "luanpv2003",
+    "created": "2026-11-13",
+    "state": "open",
+    "snippets": [
+     "🎯 Resolves\n\nFixes #65437\n\n🛠 Summary of Changes\n\n  - Resolved issue: [Bounty $2,000] Restore OpenVLA execution and action correctness\n  - Modified File: tt_metal/tt-llk/infra"
+    ]
+   },
+   {
+    "url": "https://github.com/tenstorrent/tt-metal/pull/65498",
+    "title": "Fix: [Bounty $2,000] Restore OpenVLA execution and action correctness (Resolves #65437)",
+    "by": "luanpv2003",
+    "created": "2026-11-13",
+    "state": "closed",
+    "snippets": [
+     "🎯 Resolves\n\nFixes #65437\n\n🛠 Summary of Changes\n\n  - Resolved issue: [Bounty $2,000] Restore OpenVLA execution and action correctness\n  - Cleaned up edge cases and verified local build.\n\n🧪 Testing"
+    ]
+   },
+   {
+    "url": "https://github.com/tenstorrent/tt-metal/pull/65538",
+    "title": "fix: resolve issue #65437 - [$2,000] [Bounty $2,000] Restore OpenVLA execution",
+    "by": "jjang-crypto",
+    "created": "2026-11-13",
+    "state": "closed",
+    "snippets": [
+     "Summary of Changes\n\nFixes issue #65437: [$2,000] [Bounty $2,000] Restore OpenVLA execution and action correctness\n\nProposed Solution\n\nThis patch resolves the reported failure stack and aligns the"
+    ]
+   },
+   {
+    "url": "https://github.com/tenstorrent/tt-metal/pull/65478",
+    "title": "models/experimental/openvla: restore execution and action correctness (#65437)",
+    "by": "Bloders-hub",
+    "created": "2026-11-13",
+    "state": "open",
+    "snippets": [
+     "Ticket\n\nFixes #65437\n\nProblem description\n\nRestores OpenVLA (openvla/openvla-7b) execution and action correctness on single Wormhole N150 by addressing the three\ncore algorithmic defects and seven"
+    ]
+   }
+  ],
+  "comment_snippets": [
+   "📝 Background\n\nThis is a community-suggested bounty that we have reviewed assigned to @singhharsh1708\n\n💡 Problem to Solve\n\nRestore OpenVLA execution and action correctness\n\nNote: This bounty is beholden",
+   "Claiming this bounty^_^^. Working on restoring OpenVLA execution and action correctness."
+  ],
+  "paid_before_snippets": [
+   {
+    "url": "https://github.com/tenstorrent/tt-metal/issues/56908",
+    "closed": "2026-11-02",
+    "title": "[Bounty $3000] Fix distributed LayerNorm/RMSNorm 2D-core-grid row-stride corruption",
+    "snippets": [
+     "@jberkowitzTT if the bounty has been paid, could you please close this issue? It s attracting a lot of PRs."
+    ]
+   },
+   {
+    "url": "https://github.com/tenstorrent/tt-metal/issues/32186",
+    "closed": "2026-07-17",
+    "title": "[Bounty $1500] RVC (Retrieval-based Voice Conversion) bring up using TTNN APIs",
+    "snippets": [
+     "If the bounty is open, I would like to take on this."
+    ]
+   },
+   {
+    "url": "https://github.com/tenstorrent/tt-metal/issues/50465",
+    "closed": "2026-09-01",
+    "title": "[Bounty $750] ttnn.i0: inaccurate for large |x|; needs domain split like ttnn.i1",
+    "snippets": [
+     "I have read and agree to the Bounty Program Terms."
+    ]
+   },
+   {
+    "url": "https://github.com/tenstorrent/tt-metal/issues/9261",
+    "closed": "2025-12-16",
+    "title": "[Bounty $1800] Standard template for llk_math_eltwise_unary_sfpu_*.h",
+    "snippets": [
+     "Hi @jberkowitzTT, noticed the bounty moved to Paid but I haven’t received any payment info yet. Mind checking on this?"
+    ]
+   },
+   {
+    "url": "https://github.com/tenstorrent/tt-metal/issues/14105",
+    "closed": "2026-03-03",
+    "title": "[BOUNTY $200] Add DISPATCH_MODE_NONE and set this for launch msg that is written to worker cores in ",
+    "snippets": [
+     "Hi @kashif - please comment here or in the original email thread to claim the bounty reward.\n\nI m marking this paid for now until it is claimed"
+    ]
+   },
+   {
+    "url": "https://github.com/tenstorrent/tt-metal/issues/49943",
+    "closed": "2026-07-18",
+    "title": "[Bounty: $7500] Performance/precision: atan/asin/acos (fp32)",
+    "snippets": [
+     "Hi @jasondavies - congratulations on completing this bounty, and thank you for the great work!\n\nSince this is the balance from the previous erroneous payment, I ll move it to paid"
+    ]
+   },
+   {
+    "url": "https://github.com/tenstorrent/tt-metal/issues/32069",
+    "closed": "2026-05-26",
+    "title": "[Bounty $1500] Bark Small bring up using TTNN APIs",
+    "snippets": [
+     "However, I have not yet received the payment for this Bark Small bounty, which is also marked as Bounty Paid 💰 on the\nproject board."
+    ]
+   },
+   {
+    "url": "https://github.com/tenstorrent/tt-metal/issues/19418",
+    "closed": "2025-11-14",
+    "title": "[Bounty $500-2500] Bring up microsoft/phi-4 on Wormhole (N300/LB/QB)",
+    "snippets": [
+     "Will get you paid"
+    ]
+   }
+  ],
+  "payer_rules_summary_not_quotable": "docs.tenstorrent.com/bounty_terms: paid in USD by ACH or wire after acceptance; must be assigned on GitHub before the pull request; no residents of sanctioned countries; work may be unassigned if low quality or if it appears to be AI-generated; participation by automated means can be disqualified. Owner asks winners to email bounties@tenstorrent.com to start payment. 48 of 50 bounties since June 2026 were closed as completed, median 15 days."
+ },
+ {
+  "url": "https://github.com/tenstorrent/tt-metal/issues/64732",
+  "repo": "tenstorrent/tt-metal",
+  "number": 64732,
+  "title": "[Bounty $100] Sharded `ttnn.transpose(x, -2, -1)` and `ttnn.bcast(..., BcastOpDim.H)` compute wrong cores/offsets on offset and non-full-width core grids",
+  "body": "### Summary\n\nTwo L1-sharded data-movement program factories make implicit origin `(0, 0)` or full-device-width core-grid assumptions (analogous to #64575 for sharded `softmax`):\n\n1. **`TransposeWHShardedProgramFactory::create_program_artifacts`** (`ttnn/cpp/ttnn/operations/data_movement/transpose/device/transpose_wh_sharded_program_factory.cpp:160-185`):\n   - Calls the 5-argument overload `grid_to_cores_with_noop(bbox.end_coord.x, bbox.end_coord.y, num_cores_x, num_cores_y, row_major)`, which always enumerates `(0, 0) .. (bbox.end_coord.x, bbox.end_coord.y)` starting at `(0, 0)`, and then marks `const bool active = i < num_active;` (`num_active = all_cores.num_cores()`).\n   - Whenever `shard_spec.grid` does not start at `(0, 0)` (e.g. an offset grid such as `CoreRange({1, 1}, {2, 2})`) or is a non-rectangular multi-range `CoreRangeSet`, `num_blocks` is assigned to non-shard cores starting at `(0, 0)` while actual shard cores in `all_cores` receive `0` (`noop`), leaving the output shards untransposed/uninitialized without raising an error.\n\n2. **`BcastShardedHProgramFactory` & `BcastShardedHOptimisedProgramFactory`** (`ttnn/cpp/ttnn/operations/data_movement/bcast/device/bcast_sharded_h_program_factory.cpp:46, 70-85, 184-218` and `bcast_sharded_h_optimised_program_factory.cpp:51, 76-91, 190-237`):\n   - **`WIDTH_SHARDED`**: `ncores_x` is left as `device->compute_with_storage_grid_size().x` instead of the shard grid width; `ncores_y = ncores / ncores_x` truncates to `0` whenever `ncores < device_grid.x` (collapsing `COL_MAJOR` offsets `Wt * (ncores_y * core.x + core.y)` to `0`); and `core = {i % ncores_x, i / ncores_x}` walks cores in full device-grid order starting from `(0, 0)` instead of `all_cores` shard order (failing on multi-row sub-grids like `(0, 0)-(1, 1)` or offset grids like `(1, 1)-(2, 2)`).\n   - **`BLOCK_SHARDED`**: `ncores_x = all_cores.ranges().begin()->end_coord.y + 1` and `core = {i / ncores_x, i % ncores_x}` assume the shard grid starts at `(0, 0)`, miscomputing both `ncores_x`/`ncores_y` and `core` coordinates when `bbox.start_coord != {0, 0}`.\n\n### Proposed Fix\n- In `TransposeWHShardedProgramFactory`, use the `CoreRangeSet` overload `grid_to_cores_with_noop(all_cores, CoreRangeSet(total_cores), row_major)` and set `active = all_cores.contains(cores[i])` (matching `unary_program_factory.cpp`).\n- In `BcastShardedHProgramFactory` and `BcastShardedHOptimisedProgramFactory`:\n  - For `WIDTH_SHARDED`, resolve cores in shard-orientation order via `corerange_to_cores(all_cores, ncores, shard_spec.orientation == ShardOrientation::ROW_MAJOR)` (matching `BufferDistributionSpec::compute_core_list` and `bcast_multi_core_hw_program_factory.cpp`) and set `core = sharded_cores[i]`, `offset = Wt * i`.\n  - For `BLOCK_SHARDED`, derive `ncores_x = bbox.end_coord.y - bbox.start_coord.y + 1` from `all_cores.bounding_box()` and offset `core` by `bbox.start_coord`.\n",
+  "labels": [
+   "op_cat: TM",
+   "community",
+   "bounty",
+   "bounty_difficulty/easy"
+  ],
+  "author": "hyc-alt",
+  "author_role": "CONTRIBUTOR",
+  "created": "2026-11-07",
+  "updated": "2026-12-22",
+  "comment_count": 11,
+  "assignees": [
+   "hyc-alt"
+  ],
+  "repo_facts": {
+   "stars": 189,
+   "forks": 895,
+   "is_fork": false,
+   "archived": false,
+   "created": "2023-02-13",
+   "pushed": "2026-12-22",
+   "owner_type": "Organization",
+   "description": ":metal: TT-NN operator library, and TT-Metalium low level kernel programming model."
+  },
+  "triage": {
+   "kind": "paid_task",
+   "still_open": "unclear",
+   "reward_usd": 3000,
+   "score": 99,
+   "reason": "added by payer search"
+  },
+  "prs_mentioning_this_number": [
+   {
+    "url": "https://github.com/tenstorrent/tt-metal/pull/64733",
+    "title": "Fix bcast_sharded_h on offset and sub-grid core ranges",
+    "by": "hyc-alt",
+    "created": "2026-11-07",
+    "state": "open",
+    "snippets": [
+     "Ticket\n\nFixes #64732\n\nProblem description\n\nBcastShardedHProgramFactory and BcastShardedHOptimisedProgramFactory (bcast_sharded_h_program_factory.cpp and\nbcast_sharded_h_optimised_program_factory.cpp"
+    ]
+   },
+   {
+    "url": "https://github.com/tenstorrent/tt-metal/pull/69992",
+    "title": "Fix sharded bcast-H core grid and offsets for offset/non-full-width grids",
+    "by": "digitopia376-sketch",
+    "created": "2026-12-16",
+    "state": "open",
+    "snippets": [
+     "Ticket\n\nFixes #64732\n\nProblem description\n\nBcastShardedHProgramFactory and BcastShardedHOptimisedProgramFactory assumed the shard core grid starts at (0, 0) or\nspans the full device compute-grid",
+     "Hi @jberkowitzTT @mateusznowakTT — this PR is ready for review for the $100 bounty #64732 (Fixes #64732)."
+    ]
+   }
+  ],
+  "comment_snippets": [
+   "#64732 is assigned to @hyc-alt. The program terms say a submission on an already assigned issue is not eligible for a\nbounty, so is the issue still reserved for #64733?",
+   "@hyc-alt : Bounty proposals shall be sent to bounties@tenstorrent.com for review."
+  ],
+  "paid_before_snippets": [
+   {
+    "url": "https://github.com/tenstorrent/tt-metal/issues/56908",
+    "closed": "2026-11-02",
+    "title": "[Bounty $3000] Fix distributed LayerNorm/RMSNorm 2D-core-grid row-stride corruption",
+    "snippets": [
+     "@jberkowitzTT if the bounty has been paid, could you please close this issue? It s attracting a lot of PRs."
+    ]
+   },
+   {
+    "url": "https://github.com/tenstorrent/tt-metal/issues/32186",
+    "closed": "2026-07-17",
+    "title": "[Bounty $1500] RVC (Retrieval-based Voice Conversion) bring up using TTNN APIs",
+    "snippets": [
+     "If the bounty is open, I would like to take on this."
+    ]
+   },
+   {
+    "url": "https://github.com/tenstorrent/tt-metal/issues/50465",
+    "closed": "2026-09-01",
+    "title": "[Bounty $750] ttnn.i0: inaccurate for large |x|; needs domain split like ttnn.i1",
+    "snippets": [
+     "I have read and agree to the Bounty Program Terms."
+    ]
+   },
+   {
+    "url": "https://github.com/tenstorrent/tt-metal/issues/9261",
+    "closed": "2025-12-16",
+    "title": "[Bounty $1800] Standard template for llk_math_eltwise_unary_sfpu_*.h",
+    "snippets": [
+     "Hi @jberkowitzTT, noticed the bounty moved to Paid but I haven’t received any payment info yet. Mind checking on this?"
+    ]
+   },
+   {
+    "url": "https://github.com/tenstorrent/tt-metal/issues/14105",
+    "closed": "2026-03-03",
+    "title": "[BOUNTY $200] Add DISPATCH_MODE_NONE and set this for launch msg that is written to worker cores in ",
+    "snippets": [
+     "Hi @kashif - please comment here or in the original email thread to claim the bounty reward.\n\nI m marking this paid for now until it is claimed"
+    ]
+   },
+   {
+    "url": "https://github.com/tenstorrent/tt-metal/issues/49943",
+    "closed": "2026-07-18",
+    "title": "[Bounty: $7500] Performance/precision: atan/asin/acos (fp32)",
+    "snippets": [
+     "Hi @jasondavies - congratulations on completing this bounty, and thank you for the great work!\n\nSince this is the balance from the previous erroneous payment, I ll move it to paid"
+    ]
+   },
+   {
+    "url": "https://github.com/tenstorrent/tt-metal/issues/32069",
+    "closed": "2026-05-26",
+    "title": "[Bounty $1500] Bark Small bring up using TTNN APIs",
+    "snippets": [
+     "However, I have not yet received the payment for this Bark Small bounty, which is also marked as Bounty Paid 💰 on the\nproject board."
+    ]
+   },
+   {
+    "url": "https://github.com/tenstorrent/tt-metal/issues/19418",
+    "closed": "2025-11-14",
+    "title": "[Bounty $500-2500] Bring up microsoft/phi-4 on Wormhole (N300/LB/QB)",
+    "snippets": [
+     "Will get you paid"
+    ]
+   }
+  ],
+  "payer_rules_summary_not_quotable": "docs.tenstorrent.com/bounty_terms: paid in USD by ACH or wire after acceptance; must be assigned on GitHub before the pull request; no residents of sanctioned countries; work may be unassigned if low quality or if it appears to be AI-generated; participation by automated means can be disqualified. Owner asks winners to email bounties@tenstorrent.com to start payment. 48 of 50 bounties since June 2026 were closed as completed, median 15 days."
+ },
+ {
+  "url": "https://github.com/tenstorrent/tt-metal/issues/62681",
+  "repo": "tenstorrent/tt-metal",
+  "number": 62681,
+  "title": "[Bounty $3000] Static checker for compute-kernel API ordering rules (init / uninit / reconfig)",
+  "body": "## 📝 Background\n\nCompute kernels drive the unpacker, math engine (FPU/SFPU) and packer of each Tensix core through the compute kernel API (`tt_metal/hw/inc/api/compute/`), which wraps the LLK API (`tt_metal/hw/ckernels/<arch>/metal/llk_api/`). That API is stateful. Most operations only work after a matching initialisation call has configured the hardware, for example `add_tiles_init` before `add_tiles`, `mm_init` before `matmul_tiles`, an SFPU `*_tile_init` before the SFPU operation, and `tilize_init` / `tilize_uninit` around `tilize_block`. `reconfig_data_format` / `pack_reconfig_data_format` are needed whenever operand formats change.\n\nThese rules exist only as prose (`docs/source/tt-metalium/tt_metal/apis/kernel_apis/compute/init_functions.rst` and doc comments in the API headers). Breaking them almost never fails to compile. The symptoms are device hangs or silently wrong results, for example #61146 (`pack_reconfig_data_format` after `tilize_init` corrupts half of every output tile) and #59276 (an init configured differently from the operation that follows it).\n\nToday these mistakes are caught only at runtime:\n- the **LLK Sanitizer** (#55913) tracks init / execute / uninit state on device;\n- **LLK asserts** (`docs/source/tt-metalium/tools/llk_asserts.rst`) compare hardware format configuration with circular-buffer metadata.\n\nBoth see only the code paths a test executes, on hardware, with the feature enabled. The weekly device-kernel clang-tidy job (`.github/workflows/kernel-clang-tidy.yaml`) runs stock checks only. There is no static check of compute-API ordering.\n\nThis bounty adds one: a tool that reads kernel source and reports API-ordering mistakes across all compute kernels and code paths, without hardware.\n\n## 🎯 What Success Looks Like\n\n- [ ] **Rule specification.** A machine-readable rule table (e.g. YAML) expressed at the LLK API level, per Tensix thread (UNPACK, MATH, PACK). For each operation it lists:\n  - the required preceding init call(s);\n  - which init arguments must match the operation's arguments;\n  - calls that invalidate a configured init;\n  - the curated set of operations that require an uninit (e.g. tilize, untilize, broadcast). This is not a blanket \"every init needs an uninit\" rule, which does not hold;\n  - deprecated APIs (see `.github/deprecations.json`).\n\n  Every entry cites its source: an API doc comment, LLK code, or a bug. The table is reviewed by LLK maintainers and consistent with the LLK Sanitizer's operation model (`tt_metal/tt-llk/tools/include/sanitizer/operation.h`). A test flags disagreement between the two for operations both cover.\n- [ ] **Checker.** A tool that reads the rule table and, for each kernel and thread, reports:\n  1. an operation with no preceding matching init on some path;\n  2. an init whose compile-time arguments differ from those of the operation it precedes;\n  3. an init for a different operation between an init and its operation;\n  4. a missing required uninit;\n  5. use of a deprecated init API;\n  6. (warning only) a loop-invariant init inside a loop.\n- [ ] The analysis follows calls through helper functions and headers. It analyses each thread's actual compiled translation unit, so `if constexpr` and preprocessor variants are handled. It supports both the `MAIN` / `kernel_main` entry and the `TT_KERNEL` entry (`tech_reports/NamedKernelArgs/kernel_args_as_parameters.md`).\n- [ ] Arguments not known at compile time are reported as unknown, never guessed. Each diagnostic names the rule, the kernel source line, and the earlier call it conflicts with.\n- [ ] **Tests.** Every rule has positive and negative test kernels. The suite includes reproductions of at least five real historical bugs, e.g. #61146, #59276 and the examples in `llk_asserts.rst`.\n- [ ] **Corpus run.** The checker runs over all compute kernels in `ttnn/`, `models/`, `tests/` and `tt-train/` for Wormhole and Blackhole. The PR includes a report with:\n  - finding counts per rule;\n  - each finding triaged as a true or false positive;\n  - the false-positive rate;\n  - total runtime.\n\n  True positives are filed as issues or fixed.\n- [ ] **Integration.** The checker runs as a non-blocking check, either in the kernel clang-tidy workflow or in the LLK lint infrastructure (`tt_metal/tt-llk/infra/`), as agreed with maintainers. It ships with documentation for running it locally and adding a rule, and is merged to `main`.\n\n## 💡 Problem to Solve\n\nEncode the compute API's state protocol as data, then check it statically as a typestate / dataflow problem over each kernel's per-thread call graph.\n\nWhat makes this non-trivial:\n- **Hidden state changes.** Compute-API functions are thin wrappers that can hide LLK-level init and uninit calls. Rules are therefore most precise at the LLK API level, after the compute API has been expanded.\n- **Three compilations per kernel.** The same kernel source is compiled once each for the UNPACK, MATH and PACK threads, and each thread has its own state.\n- **Indirection.** Init and operation calls are often split across helper headers (e.g. `ttnn/cpp/ttnn/kernel_lib/`) and guarded by `if constexpr` or `#ifdef`.\n- **Runtime values.** Some rules depend on argument values. These can only be checked when the values are compile-time constants.\n- **A moving API.** The API is evolving (`.github/deprecations.json`), so rules must live in the table, not in the checker's code.\n\nOut of scope:\n- changing the compute or LLK APIs;\n- changes to the runtime LLK Sanitizer;\n- making the check blocking in CI;\n- dataflow (NoC) kernels;\n- the Quasar architecture;\n- kernels written against folded execution APIs that manage init / uninit / reconfig internally (LLK 2.0, #61379).\n\n## ⏳ Deadline\n\n3 months from assignment.\n\n## 🧭 Guidance & Starting Points\n\n- **API and rule sources.**\n  - Compute API: `tt_metal/hw/inc/api/compute/`, including `compute_kernel_hw_startup.h`.\n  - LLK API: `tt_metal/hw/ckernels/wormhole_b0/metal/llk_api/` and the Blackhole equivalent.\n  - Rules to mine:\n    - `init_functions.rst` and `llk_asserts.rst`;\n    - \"must be called before\" notes in the API headers;\n    - init/operation pairs in `ttnn/cpp/ttnn/operations/eltwise/unary/common/unary_op_utils.cpp`;\n    - `.github/deprecations.json`.\n- **Runtime counterpart.** The LLK Sanitizer (#55913, `tt_metal/tt-llk/tools/include/sanitizer/`) hooks the same LLK API calls at runtime. Its operation model is the reference the rule table must agree with.\n- **Existing static tooling to build on or align with.**\n  - The kernel clang-tidy pipeline: `.github/workflows/kernel-clang-tidy.yaml`, `scripts/build_kernel_clang_tidy_commands.py`, `tech_reports/code-indexing/kernel-clang-tidy.md`.\n  - LLK lints in `tt_metal/tt-llk/infra/`:\n    - `check_redundant_drain.py` already scans every compute kernel;\n    - `sticky_cfg_fields.yaml` shows the curated rule-table pattern.\n  - llk-audit (`tt_metal/tt-llk/.claude/tools/llk-audit/README.md`), a Clang-based LLK analysis tool.\n- **Getting kernel compile commands without hardware.** Download the `kernel-clang-tidy-*` artifacts from a run of the weekly kernel clang-tidy workflow; they contain the captured compile database. On a machine with a Tenstorrent card, run tests with `TT_METAL_LOG_KERNELS_COMPILE_COMMANDS=1`. Some kernel translation units may not parse cleanly under clang (see `kernel-clang-tidy.md`).\n- Open a draft PR early with the rule table and a prototype on a handful of kernels, so maintainers can review the rule format before the full checker is built.\n- **Point of contact:** @philei-tt.\n\n## 🔎 Possible Approaches\n\n- **clang-tidy module.**\n  - AST matchers locate compute-API and LLK-API calls.\n  - Clang's CFG and dataflow analysis framework tracks per-thread API state.\n  - Plugs directly into the existing CodeChecker-based kernel clang-tidy job.\n- **LibTooling fact extractor plus checker.**\n  - Extract per-thread call-sequence facts for each kernel.\n  - Check them against the rule table in a small checker, in the style of the `tt_metal/tt-llk/infra/` lints or llk-audit.\n- Whichever you choose, start with the rule table and the reproduced historical bugs. They define what the checker must catch, and make it easy to measure progress.\n\n---\nNOTE THAT THIS BOUNTY IS SUBJECT TO THE [TENSTORRENT BOUNTY PROGRAM TERMS & CONDITIONS](https://docs.tenstorrent.com/bounty_terms.html)\n\n## 📚 Resources\n\n- [Clang LibTooling](https://clang.llvm.org/docs/LibTooling.html)\n- [AST Matcher Reference](https://clang.llvm.org/docs/LibASTMatchersReference.html)\n- [Clang dataflow analysis framework](https://clang.llvm.org/docs/DataFlowAnalysisIntro.html)\n- [Writing clang-tidy checks](https://clang.llvm.org/extra/clang-tidy/Contributing.html)\n- [LLK asserts documentation](https://github.com/tenstorrent/tt-metal/blob/main/docs/source/tt-metalium/tools/llk_asserts.rst)\n- [Kernel clang-tidy tech report](https://github.com/tenstorrent/tt-metal/blob/main/tech_reports/code-indexing/kernel-clang-tidy.md)\n",
+  "labels": [
+   "bounty_difficulty/hard",
+   "bounty_candidate"
+  ],
+  "author": "philei-tt",
+  "author_role": "CONTRIBUTOR",
+  "created": "2026-10-27",
+  "updated": "2026-12-20",
+  "comment_count": 17,
+  "assignees": [
+   "ke1rro"
+  ],
+  "repo_facts": {
+   "stars": 189,
+   "forks": 895,
+   "is_fork": false,
+   "archived": false,
+   "created": "2023-02-13",
+   "pushed": "2026-12-22",
+   "owner_type": "Organization",
+   "description": ":metal: TT-NN operator library, and TT-Metalium low level kernel programming model."
+  },
+  "triage": {
+   "kind": "paid_task",
+   "still_open": "unclear",
+   "reward_usd": 3000,
+   "score": 99,
+   "reason": "added by payer search"
+  },
+  "prs_mentioning_this_number": [
+   {
+    "url": "https://github.com/tenstorrent/tt-metal/pull/70713",
+    "title": "docs: add compute kernel API ordering rules specification and documentation",
+    "by": "awaiskhan5577009-collab",
+    "created": "2026-12-20",
+    "state": "closed",
+    "snippets": [
+     " dependencies.\n\nHow Tested\n\n  - Verified rst formatting and integration with documentation structure.\n\nFixes #62681\n"
+    ]
+   },
+   {
+    "url": "https://github.com/tenstorrent/tt-metal/pull/64934",
+    "title": "Feat/compute api order checker",
+    "by": "Corban1620",
+    "created": "2026-11-09",
+    "state": "open",
+    "snippets": [
+     "feat(llk): static checker for compute-kernel API ordering (#62681)\n\nCloses #62681\n\nSummary\n\nAdds a static checker for the compute-kernel API s init / uninit / reconfiguration ordering protocol"
+    ]
+   },
+   {
+    "url": "https://github.com/tenstorrent/tt-metal/pull/65816",
+    "title": "feat(checker): implement static AST checker for compute kernel API init/uninit ordering (closes #62681)",
+    "by": "Roy888194",
+    "created": "2026-11-16",
+    "state": "closed",
+    "snippets": [
+     "Closing this PR since #62681 is already officially assigned and actively being implemented by @ke1rro. Thanks!",
+     "Summary\n\nImplements static rule validation for compute kernel API order (init - compute - uninit / reconfig) to prevent silent\nhardware hangs on Tensix cores.\n\nResolves #62681\n\nKey Features"
+    ]
+   },
+   {
+    "url": "https://github.com/tenstorrent/tt-metal/pull/62713",
+    "title": "Feature: static checker for compute-kernel API ordering",
+    "by": "DipanshuAmbilkar03",
+    "created": "2026-10-27",
+    "state": "closed",
+    "snippets": [
+     " corrupts half of every\noutput tile) and #59276 (an init configured differently from the operation that follows it).\n\nRelates to #62681. This is a draft: the checker, the rule table and its tests work; the"
+    ]
+   },
+   {
+    "url": "https://github.com/tenstorrent/tt-metal/pull/62692",
+    "title": "Fix #62681: [Bounty $3000] Static checker for compute-kernel API ordering rules (i",
+    "by": "OGUT1999",
+    "created": "2026-10-27",
+    "state": "open",
+    "snippets": [
+     "Closes #62681\n\nEXPLANATION: I created a static analysis script using Clang Python bindings to parse compute kernel sources and track\nstate machine rules for the API calls. The script checks for"
+    ]
+   },
+   {
+    "url": "https://github.com/tenstorrent/tt-metal/pull/64837",
+    "title": "Add static checker and LLK rule table for compute-kernel API ordering (#62681)",
+    "by": "LBCron",
+    "created": "2026-11-08",
+    "state": "open",
+    "snippets": [
+     "Static Checker   LLK Rule Table for Compute-Kernel API Ordering Rules (#62681)\n\nCloses #62681\n\nSummary\n\nAdds a machine-readable LLK/compute-API rule specification (tt_metal/tt-llk/infra"
+    ]
+   },
+   {
+    "url": "https://github.com/tenstorrent/tt-metal/pull/64810",
+    "title": "Prototype: static checker for compute-kernel API ordering (#62681)",
+    "by": "kyleslight",
+    "created": "2026-11-07",
+    "state": "open",
+    "snippets": [
+     "Prototype for #62681, in the shape the issue asks for as the first step: a machine-readable rule table plus a checker\nover a handful of kernels, so the rule format can be reviewed before the full"
+    ]
+   }
+  ],
+  "comment_snippets": [
+   "Do you expect to complete this bounty by the end of the year? Otherwise,\nwe may have to reassign the bounty.",
+   "Please comment asking for\naccess once you ve been assigned to the bounty if you need access.\n\nLet me know if you have any other questions or if we can help!"
+  ],
+  "paid_before_snippets": [
+   {
+    "url": "https://github.com/tenstorrent/tt-metal/issues/56908",
+    "closed": "2026-11-02",
+    "title": "[Bounty $3000] Fix distributed LayerNorm/RMSNorm 2D-core-grid row-stride corruption",
+    "snippets": [
+     "@jberkowitzTT if the bounty has been paid, could you please close this issue? It s attracting a lot of PRs."
+    ]
+   },
+   {
+    "url": "https://github.com/tenstorrent/tt-metal/issues/32186",
+    "closed": "2026-07-17",
+    "title": "[Bounty $1500] RVC (Retrieval-based Voice Conversion) bring up using TTNN APIs",
+    "snippets": [
+     "If the bounty is open, I would like to take on this."
+    ]
+   },
+   {
+    "url": "https://github.com/tenstorrent/tt-metal/issues/50465",
+    "closed": "2026-09-01",
+    "title": "[Bounty $750] ttnn.i0: inaccurate for large |x|; needs domain split like ttnn.i1",
+    "snippets": [
+     "I have read and agree to the Bounty Program Terms."
+    ]
+   },
+   {
+    "url": "https://github.com/tenstorrent/tt-metal/issues/9261",
+    "closed": "2025-12-16",
+    "title": "[Bounty $1800] Standard template for llk_math_eltwise_unary_sfpu_*.h",
+    "snippets": [
+     "Hi @jberkowitzTT, noticed the bounty moved to Paid but I haven’t received any payment info yet. Mind checking on this?"
+    ]
+   },
+   {
+    "url": "https://github.com/tenstorrent/tt-metal/issues/14105",
+    "closed": "2026-03-03",
+    "title": "[BOUNTY $200] Add DISPATCH_MODE_NONE and set this for launch msg that is written to worker cores in ",
+    "snippets": [
+     "Hi @kashif - please comment here or in the original email thread to claim the bounty reward.\n\nI m marking this paid for now until it is claimed"
+    ]
+   },
+   {
+    "url": "https://github.com/tenstorrent/tt-metal/issues/49943",
+    "closed": "2026-07-18",
+    "title": "[Bounty: $7500] Performance/precision: atan/asin/acos (fp32)",
+    "snippets": [
+     "Hi @jasondavies - congratulations on completing this bounty, and thank you for the great work!\n\nSince this is the balance from the previous erroneous payment, I ll move it to paid"
+    ]
+   },
+   {
+    "url": "https://github.com/tenstorrent/tt-metal/issues/32069",
+    "closed": "2026-05-26",
+    "title": "[Bounty $1500] Bark Small bring up using TTNN APIs",
+    "snippets": [
+     "However, I have not yet received the payment for this Bark Small bounty, which is also marked as Bounty Paid 💰 on the\nproject board."
+    ]
+   },
+   {
+    "url": "https://github.com/tenstorrent/tt-metal/issues/19418",
+    "closed": "2025-11-14",
+    "title": "[Bounty $500-2500] Bring up microsoft/phi-4 on Wormhole (N300/LB/QB)",
+    "snippets": [
+     "Will get you paid"
+    ]
+   }
+  ],
+  "payer_rules_summary_not_quotable": "docs.tenstorrent.com/bounty_terms: paid in USD by ACH or wire after acceptance; must be assigned on GitHub before the pull request; no residents of sanctioned countries; work may be unassigned if low quality or if it appears to be AI-generated; participation by automated means can be disqualified. Owner asks winners to email bounties@tenstorrent.com to start payment. 48 of 50 bounties since June 2026 were closed as completed, median 15 days."
+ },
+ {
+  "url": "https://github.com/HHS/simpler-grants-gov/issues/6832",
+  "repo": "HHS/simpler-grants-gov",
+  "number": 6832,
+  "title": "Add pagination to Application List view page",
+  "body": "### Summary\n\nApplications page (/applications) currently returns a full list of applications. For users that have a lot of applications, we want to implement pagination to the table.\n\nPagination is now supported by the backend team via ticket #6124 . \nThis work is for frontend team to support that pagination on this table.\n\n[Figma design](https://www.figma.com/design/zPlDWcYM396szw2yL3UXvk/Simpler-Grants-2025?node-id=4978-47646&m=dev) for reference.\n\nPagination component exists in other tables.\n\n### Acceptance criteria\n- [ ] Table displays up to 25 records in the table\n- [ ] Pagination added per Figma design\n- [ ] Design UAT passed before PR is submitted for review\n- [ ] Product UAT passed after merge\n- [ ] Must use a standardized page component as described in #8011 \n- [ ] include screenshots of the paginated page\n- [ ] add (as a code block comment or an additional one-off script file), a script to create applications quickly in a local test environment, so that the manual testing doesn't require the creation of many applications\n\n## Bounty: $150\n\nThis issue has been selected for our paid contributor program. If you wish to claim the bounty offered, acknowledge the bounty program's [terms of service](https://github.com/HHS/simpler-grants-gov/blob/main/documentation/bounties/paid-contributor-TOS.md), and add a comment with /claim.\n\n**Note that this issue is blocked by work on #8011 and work on that larger issue must be complete before work starts on this issue**\n\n| Contributor | ToS Ack | Status | Last Updated | PR | Notes |\n| ----------- | ------- | ------ | ------------ | -- | ----- |\n| | | | |  | |\n",
+  "labels": [
+   "enhancement",
+   "good first issue",
+   "bounty",
+   "bounty:M",
+   "status: open bounty"
+  ],
+  "author": "chris-kuryak",
+  "author_role": "COLLABORATOR",
+  "created": "2025-10-23",
+  "updated": "2026-12-21",
+  "comment_count": 12,
+  "assignees": [],
+  "repo_facts": {
+   "stars": 225,
+   "forks": 130,
+   "is_fork": false,
+   "archived": false,
+   "created": "2023-02-06",
+   "pushed": "2026-12-22",
+   "owner_type": "Organization",
+   "description": null
+  },
+  "triage": {
+   "kind": "paid_task",
+   "reward_text": "$150 bounty (bounty:M) via the paid contributor program",
+   "reward_usd": 150.0,
+   "still_open": "unclear",
+   "doable_with_code_only": false,
+   "score": 50,
+   "reason": "Real project (HHS/simpler-grants-gov, active, not a fork or archived) with a stated $150 bounty and a plausible payer. The label 'status: open bounty' and an empty contributor table suggest it is unclaimed, but it is blocked until issue #8011 is finished, and 12 comments may hide an existing claim. Work is frontend pagination that tests can prove, though the acceptance criteria also require Figma design UAT and screenshots, so it is not purely code-only."
+  },
+  "prs_mentioning_this_number": [
+   {
+    "url": "https://github.com/HHS/simpler-grants-gov/pull/13576",
+    "title": "[Issue #8011] Create general use PaginatedTable component",
+    "by": "oneandroid-max",
+    "created": "2026-11-26",
+    "state": "open",
+    "snippets": [
+     "Summary\n\nWork for #8011, #8291, #8334, #8335, #6832 (commit d579aae wires PaginatedTable into /workspace/applications at 25 rows\nper page and adds make seed-many-applications)\n\nImplements general-use"
+    ]
+   },
+   {
+    "url": "https://github.com/HHS/simpler-grants-gov/pull/13686",
+    "title": "[Issue #8011] Create general use PaginatedTable component",
+    "by": "AOrobator",
+    "created": "2026-12-06",
+    "state": "open",
+    "snippets": [
+     "Summary\n\nCloses #8011 Closes #6832 Closes #8291 Closes #8334 Closes #8335\n\nAdds a general-use PaginatedTable component and adopts it for the workspace applications list, replacing the current\nfetch"
+    ]
+   },
+   {
+    "url": "https://github.com/HHS/simpler-grants-gov/pull/13577",
+    "title": "[Issue #8011] Create general use PaginatedTable component",
+    "by": "nexuscollectivesolutions",
+    "created": "2026-11-27",
+    "state": "open",
+    "snippets": [
+     "Summary\n\nAdds a general use PaginatedTable component and uses it to paginate the application list.\n\nFixes #8291, #8334, #8335 (parent #8011). Related to #6832 (uses the application list page as the"
+    ]
+   },
+   {
+    "url": "https://github.com/HHS/simpler-grants-gov/pull/13714",
+    "title": "[Issue #8011] Create general use PaginatedTable component",
+    "by": "lvantiff",
+    "created": "2026-12-07",
+    "state": "open",
+    "snippets": [
+     " (single page param), and permission gating is expected at page level,\n    as in the issue.\n\nNot included: wiring into the Applications list page. That is #6832 and is blocked by this issue. The"
+    ]
+   },
+   {
+    "url": "https://github.com/HHS/simpler-grants-gov/pull/13687",
+    "title": "[Issue #8011] PaginatedTable component with loading states, last-page support, and Application List pagination",
+    "by": "logicwormNS",
+    "created": "2026-12-06",
+    "state": "open",
+    "snippets": [
+     " changed since this link was created. You re now viewing the last available page.\n  - #6832 — Application List demo: getApplicationsPage / fetchApplicationsPage (25 records per page; the existing"
+    ]
+   },
+   {
+    "url": "https://github.com/HHS/simpler-grants-gov/pull/13586",
+    "title": "[Issue 8011] Add a reusable server-rendered paginated table",
+    "by": "huydoppaz",
+    "created": "2026-11-29",
+    "state": "open",
+    "snippets": [
+     " applications per page and the total count across all\npages.\n\nAddresses #8011 and sub-issues #8291, #8334, and #8335. The application-list integration also demonstrates the use case\nin #6832.\n\nBehavior"
+    ]
+   },
+   {
+    "url": "https://github.com/HHS/simpler-grants-gov/pull/13609",
+    "title": "[Issue #6832] Add pagination to the application list page",
+    "by": "logicwormNS",
+    "created": "2026-11-30",
+    "state": "closed",
+    "snippets": [
+     " diff will narrow to just this change as those merge.\nResolves #6832 (claimed by @logicwormNS); this is the demo implementation for the #8011 bounty.\n\nChanges\n\n  - Fetcher (userApplicationsFetcher): new"
+    ]
+   },
+   {
+    "url": "https://github.com/HHS/simpler-grants-gov/pull/13608",
+    "title": "[Issue #8335] Add last-page support to PaginatedTable",
+    "by": "logicwormNS",
+    "created": "2026-11-30",
+    "state": "closed",
+    "snippets": [
+     " last\n    available page.\n  - The demo wiring on the Application List page (#6832 PR) exercises this end to end: an out-of-range ?page= link\n    refetches the last page, rewrites the URL via"
+    ]
+   },
+   {
+    "url": "https://github.com/HHS/simpler-grants-gov/pull/13606",
+    "title": "[Issue #8291] Add generalized PaginatedTable component",
+    "by": "logicwormNS",
+    "created": "2026-11-30",
+    "state": "closed",
+    "snippets": [
+     "\nfollow: loading states (#8334), last-page support (#8335), and the application list integration (#6832).\n\nHow it works\n\n  - Built on the existing TableWithResponsiveHeader, so the responsive (stacked"
+    ]
+   },
+   {
+    "url": "https://github.com/HHS/simpler-grants-gov/pull/13584",
+    "title": "Pagination 6832",
+    "by": "overtime1k",
+    "created": "2026-11-28",
+    "state": "closed",
+    "snippets": []
+   },
+   {
+    "url": "https://github.com/HHS/simpler-grants-gov/pull/6962",
+    "title": "feat: the Applications page with data",
+    "by": "ErinPattisonNava",
+    "created": "2025-11-05",
+    "state": "merged",
+    "snippets": [
+     "Will be fixed in https://github.com/HHS/simpler-grants-gov/issues/6832"
+    ]
+   }
+  ],
+  "comment_snippets": [
+   "/claim"
+  ],
+  "paid_before_snippets": [
+   {
+    "url": "https://github.com/HHS/simpler-grants-gov/issues/13096",
+    "closed": "2026-11-09",
+    "title": "Review and update testing documentation",
+    "snippets": [
+     "@jackvansickle1 this issue isn’t currently part of the bounty program. I’ll check in with the team on Monday and look at\nthis and other possible bounties."
+    ]
+   },
+   {
+    "url": "https://github.com/HHS/simpler-grants-gov/issues/10897",
+    "closed": "2026-08-10",
+    "title": "Support sending emails locally",
+    "snippets": [
+     "🎉 Paid! @jackvansickle1 , your $400 bounty for #10897 was sent via Tremendous on August 8th, 2026 — check the email on\nyour GitHub account.\n\nThank you for contributing to Simpler Grants."
+    ]
+   },
+   {
+    "url": "https://github.com/HHS/simpler-grants-gov/issues/9814",
+    "closed": "2026-09-29",
+    "title": "Add unit tests for `src.services.service_utils`",
+    "snippets": [
+     "🎉 Paid! @jackvansickle1 , your $200 bounty for was sent via Tremendous on 30/09/2026 — check the email on your GitHub\naccount.\n\nThank you for contributing to Simpler Grants."
+    ]
+   },
+   {
+    "url": "https://github.com/HHS/simpler-grants-gov/issues/9504",
+    "closed": "2026-09-30",
+    "title": "Propose vulnerability identity key and lifecycle schema",
+    "snippets": [
+     "🎉 Paid! @jackvansickle1 , your $250 bounty was sent via Tremendous on 30/09/2026 — check the email on your GitHub\naccount.\n\nThank you for contributing to Simpler Grants."
+    ]
+   },
+   {
+    "url": "https://github.com/HHS/simpler-grants-gov/issues/10058",
+    "closed": "2026-08-27",
+    "title": "Open Source Developer Experience [SGM/SGG]",
+    "snippets": [
+     "Open Source\n\n  - Revisions to Paid Contributor Program snippets and responses First bounty paid!"
+    ]
+   },
+   {
+    "url": "https://github.com/HHS/simpler-grants-gov/issues/7789",
+    "closed": "2026-04-20",
+    "title": "Open Source Developer Experience : SGG/SGM",
+    "snippets": [
+     "The group would be paid bounties to complete work on tickets such as bugs and open source work, as well as\n    for their time attending monthly meetings."
+    ]
+   }
+  ]
+ },
+ {
+  "url": "https://github.com/ZcashCommunityGrants/zcashcommunitygrants/issues/609",
+  "repo": "ZcashCommunityGrants/zcashcommunitygrants",
+  "number": 609,
+  "title": "Grant Application - Zaino Maintenance and Development (Umbriel Systems)",
+  "body": "### Terms and Conditions\n\n- [x] I agree to the [Grant Agreement](https://9ba4718c-5c73-47c3-a024-4fc4e5278803.usrfiles.com/ugd/9ba471_f81ef4e4b5f040038350270590eb2e42.pdf) terms if funded\n- [x] I agree to [Provide KYC information](https://9ba4718c-5c73-47c3-a024-4fc4e5278803.usrfiles.com/ugd/9ba471_7d9e73d16b584a61bae92282b208efc4.pdf) if funded above $50,000 USD\n- [x] I agree to disclose conflicts of interest\n- [x] I agree to adhere to the [Code of Conduct](https://forum.zcashcommunity.com/t/zcg-code-of-conduct/41787) and [Communication Guidelines](https://forum.zcashcommunity.com/t/zcg-communication-guidelines/44284)\n- [x] I understand all milestone deliverables will be validated and accepted by their intended users or their representatives, who will confirm that the deliverables meet the required quality, functionality, and usability for each user story.\n- [x] I agree that for any new open-source software, I will create a `CONTRIBUTING.md` file that reflects the high standards of Zcash development, using the [`librustzcash` style guides](https://github.com/zcash/librustzcash/blob/main/CONTRIBUTING.md#styleguides) as a primary reference.\n- [x] I understand when contributing to existing Zcash code, I am required to adhere to the project specific contribution guidelines, paying close attention to any [merge](https://github.com/zcash/librustzcash/blob/main/CONTRIBUTING.md#merge-workflow), [branch](https://github.com/zcash/librustzcash/blob/main/CONTRIBUTING.md#branch-history), [pull request](https://github.com/zcash/librustzcash/blob/main/CONTRIBUTING.md#pull-request-review), and [commit](https://github.com/zcash/librustzcash/blob/main/CONTRIBUTING.md#commit-messages) guidelines as exemplified in the `librustzcash` repository.\n- [x] I agree to post request details on the [Community Forum](https://forum.zcashcommunity.com/c/grants/33)\n- [x] I understand it is my responsibility to post a link to this issue on the [Zcash Community Forums](https://forum.zcashcommunity.com/c/grants/33) after this application has been submitted so the community can give input. I understand this is required in order for ZCG to discuss and vote on this grant application.\n\n### Application Owners\n\n@idky137\n\n### Organization Name\n\nUmbriel Systems Ltd\n\n### How did you learn about Zcash Community Grants\n\nLead developer of Zaino under previous ZCG grants (2024 to 2026)\n\n### Requested Grant Amount (USD)\n\n$126,720\n\n### Category\n\nInfrastructure\n\n### Project Lead\n\n```project-lead.yaml\nName: Arlo Byrne (idky137)\nRole: Lead developer and maintainer of Zaino\nBackground: Lead developer of Zaino since its first commits in January 2024 and its largest contributor. Contributor to Zebra and Zallet. Built the first Zcash-over-Nym proof of concept, which sent the first Zcash transaction over the Nym mixnet in February 2024, and in May 2026 a second for zingolib that reaches any clearnet light-wallet server over Nym through a SOCKS5 proxy. zingolib has since shipped a Nym SOCKS5 transport for its mobile wallets.\nResponsibilities: All development, review, releases, security response, consumer support and reporting for Zaino.\n```\n\n### Additional Team Members\n\n```team-members.yaml\n- Name: N/A\n```\n\n### Project Summary\n\nZaino is the Rust indexer that sits between a Zcash validator and the software that needs chain data: light wallets, full-node wallets, block explorers and Rust applications that embed it. This grant pays for the work that took Zaino through NU7 and to the 0.11.0 release (September to November 2026, unpaid), and for six months of maintenance, releases and development from December 2026 to May 2027. The development is four additions on the finished 0.11.0 architecture: a Zakura read-state backend, a read-only mode for applications that embed Zaino, stable block header and history proof services, and a native Nym mixnet transport.\n\n### Project Description\n\nZaino serves three kinds of consumer from one codebase:\n\n- **Light wallets**, through the lightwallet protocol gRPC service (v0.6.0) that lightwalletd serves today.\n- **Full-node wallets and block explorers**, through the subset of the zcash JSON-RPC they need, including methods zebrad does not implement (`getspentinfo`) and transparent address history.\n- **Rust applications**, as a library (`zaino-service` and the component crates).\n\nZaino 0.10.x stalled at NU7 activation on mainnet because the NU7 changes could not be reviewed and released inside ZingoLabs. ZingoLabs has since released its own light-wallet indexer, zingod, and no longer maintains Zaino. Development and maintenance moved to Umbriel Systems Ltd, and Zaino 0.11.0-rc1 was published on 22 November 2026, followed by rc.2 on 27 November.\n\nAnnouncement and benchmarks: https://forum.zcashcommunity.com/t/59544. Release and changelog: https://github.com/umbriel-sys/zaino/releases/tag/zainod-0.11.0-rc.2\n\nZaino has no funding in place. The last Zaino grant (Release Stabilization, #327) covered work to 30 August 2026.\n\n### What 0.11.0 delivers\n\n- **NU7 and Zebra 7.** NU7 is recognised on mainnet (height 3,543,405) and testnet. At start-up Zaino checks the validator's activation schedule and refuses to start on a consensus branch it does not know, instead of stalling.\n- **A new store with selectable index sets.** Eleven independent indexes, each with its own directory, a checksum on every page, and a start-up check against the validator. Operators pick `lightclient` (default), `zcash_rpc`, `full` or `empty`. A wallet operator does not pay disk or sync time for indexes only an explorer needs.\n- **Full transparent history indexing.** Transparent address history is a standard index, covering recent blocks as well as finalised history. `getspentinfo` is answered from Zaino's own spend index, including mempool spends. `getblockheader`, `getblockdeltas` and `getaddressdeltas` are answered from Zaino's indexes.\n- **Serving from the first second.** zainod serves about 40 seconds after start, with the validator answering what i",
+  "labels": [
+   "📋 Grant Application",
+   "👀 Ready For ZCG Review",
+   "✅ Grant Approved",
+   "🔐 KYC Required"
+  ],
+  "author": "idky137",
+  "author_role": "NONE",
+  "created": "2026-11-30",
+  "updated": "2026-12-22",
+  "comment_count": 6,
+  "assignees": [
+   "hhanh00",
+   "paulbrigner",
+   "ruzcash",
+   "zerodartz",
+   "alexgbo",
+   "Duhneekuh"
+  ],
+  "repo_facts": {
+   "stars": 21,
+   "forks": 15,
+   "is_fork": false,
+   "archived": false,
+   "created": "2024-12-06",
+   "pushed": "2026-11-30",
+   "owner_type": "Organization",
+   "description": null
+  },
+  "triage": {
+   "kind": "paid_task",
+   "reward_text": "Requested grant of $126,720 USD (ZCG Grant Application, under review; labelled Grant Approved and KYC Required)",
+   "reward_usd": 126720.0,
+   "still_open": "unclear",
+   "doable_with_code_only": false,
+   "score": 35,
+   "reason": "Legitimate grant application to Zcash Community Grants from an established developer for Zaino maintenance and development, with a stated USD amount and a plausible payer. However, it is a multi-month funded grant requiring KYC, milestone validation by users, and a community vote rather than a self-contained coding task one developer can finish and prove with tests alone. Labels indicate 'Grant Approved' so the funding may already be decided or assigned, and assignees are already listed, making it likely already taken. Not doable as a standalone code bounty."
+  },
+  "prs_mentioning_this_number": [],
+  "comment_snippets": [],
+  "paid_before_snippets": [
+   {
+    "url": "https://github.com/ZcashCommunityGrants/zcashcommunitygrants/issues/498",
+    "closed": "2026-11-25",
+    "title": "Grant Application - Zcash 中文入门包 / Zcash Chinese Onboarding Pack",
+    "snippets": [
+     "As for every language, a second native speaker will spot-check the review before the bounty is paid. Please don t\n    submit on the platform until then; I ll let you know."
+    ]
+   },
+   {
+    "url": "https://github.com/ZcashCommunityGrants/zcashcommunitygrants/issues/533",
+    "closed": "2026-11-11",
+    "title": "Grant Application - Forg3t Shield for Zcash",
+    "snippets": [
+     "Compensation 42,000 (400 hours at 105 USD) plus services 2,000 (community bypass bounty, paid in ZEC) also\n    equals 44,000. The same figures appear in every section.\n2."
+    ]
+   },
+   {
+    "url": "https://github.com/ZcashCommunityGrants/zcashcommunitygrants/issues/510",
+    "closed": "2026-11-11",
+    "title": "Grant Application - Zcash Localization Hub RU/UA",
+    "snippets": [
+     "Their native review is open as two paid ZecHub bounties, with priority to the Zcash Russia and Zcash Ukraine\n    communities and reviewers they recommend: Russian, Ukrainian."
+    ]
+   }
+  ]
+ },
+ {
+  "url": "https://github.com/Sifchain/sifnode/issues/524",
+  "repo": "Sifchain/sifnode",
+  "number": 524,
+  "title": "[sifnode] $1000 bounty for implementing Google Cloud support for sifnode #503",
+  "body": "## Description\r\nCreate scaffolding and deployment scripts for deploying sifnode to Google cloud via the [Google Kubernetes Engine (GKE)](https://cloud.google.com/kubernetes-engine)\r\n\r\n## Context\r\nGKE is a fully managed kubernetes service by Google. The sifnode repo currently supports deployment to EKS (Elastic Kubernetes service by AWS). The current deployment setup could serve as a useful template https://github.com/Sifchain/sifnode/tree/8c71b924725f0838ab814831b29a953d6da5075b/deploy/helm/sifnode\r\n\r\n## Acceptance\r\n- User should be able to specify the deployment environment (AWS or GKE) via cli interface\r\n\r\n- User should be able to successfully deploy and run sifnode on GKE\r\n\r\n- Solution should be built to follow the existing patterns of the aws terraform setup found in ./deploy/terraform/providers/aws\r\n\r\n- Basic documentation around setting up sifnode on GKE similar to the one we have for AWS https://docs.sifchain.finance/resources/tutorials/running-sifchain-validator-on-kubernetes\r\n\r\n## Bounty\r\n$1000 in USDC tokens",
+  "labels": [
+   "bounty"
+  ],
+  "author": "sauravtom",
+  "author_role": "CONTRIBUTOR",
+  "created": "2021-01-19",
+  "updated": "2026-12-21",
+  "comment_count": 11,
+  "assignees": [],
+  "repo_facts": {
+   "stars": 108,
+   "forks": 124,
+   "is_fork": false,
+   "archived": false,
+   "created": "2020-09-15",
+   "pushed": "2025-03-11",
+   "owner_type": "Organization",
+   "description": "SifNode - The future of Defi"
+  },
+  "triage": {
+   "kind": "paid_task",
+   "reward_text": "$1000 in USDC tokens",
+   "reward_usd": 1000.0,
+   "still_open": "unclear",
+   "doable_with_code_only": false,
+   "score": 35,
+   "reason": "Stated $1000 USDC bounty from an established project (Sifchain, 108 stars, not archived), but the issue is from 2021, has no assignees, and the open/closed state is not shown, so it may already be stale or taken. The work is Terraform and Helm scaffolding for GKE, and proving it needs a live Google Cloud deployment, not just tests, so it is hard to finish and verify alone. The updated date of 2026-12-21 is also odd and should be checked."
+  },
+  "prs_mentioning_this_number": [
+   {
+    "url": "https://github.com/Sifchain/sifnode/pull/3461",
+    "title": "fix: [sifnode] $1000 bounty for implementing Google Cloud support for sifnode (#524)",
+    "by": "rhys-mor",
+    "created": "2026-11-29",
+    "state": "closed",
+    "snippets": [
+     "Fixes #524\n\nSummary\n\n  - Resolves #524: [sifnode] $1000 bounty for implementing Google Cloud support for sifnode #503\n  - Verified syntax and tests locally.\n"
+    ]
+   },
+   {
+    "url": "https://github.com/Sifchain/sifnode/pull/3457",
+    "title": "[Bounty #524] Independent GKE deployment implementation",
+    "by": "CMKIXVI",
+    "created": "2026-10-11",
+    "state": "open",
+    "snippets": [
+     "Implementation is published from CMKIXVI/sifnode branch bounty-524-gke-cmkixvi.",
+     "Summary\n\nIndependent implementation for bounty #524: Google Cloud / GKE deployment support for sifnode, with a follow-up\nlifecycle hardening pass.\n\nIncluded\n\n  - Terraform GKE infrastructure with VPC"
+    ]
+   },
+   {
+    "url": "https://github.com/Sifchain/sifnode/pull/3458",
+    "title": "[Bounty #524] Follow-up: harden GKE deployment lifecycle",
+    "by": "CMKIXVI",
+    "created": "2026-10-11",
+    "state": "closed",
+    "snippets": [
+     "Follow-up to #3457\n\nThis follow-up strengthens the existing CMKIXVI implementation for bounty #524 without replacing the original\nsubmission.\n\nImprovements\n\n  - Automatically establishes GKE"
+    ]
+   },
+   {
+    "url": "https://github.com/Sifchain/sifnode/pull/3449",
+    "title": "[Bounty #524] Google Cloud (GKE) support for sifnode",
+    "by": "BetsyMalthus",
+    "created": "2026-04-24",
+    "state": "open",
+    "snippets": [
+     "🎯 Closes #524\n\nSummary\n\nImplemented full Google Cloud Platform support for sifnode via Google Kubernetes Engine (GKE), following the existing\nAWS (EKS) deployment patterns.\n\nFiles Added/Modified"
+    ]
+   },
+   {
+    "url": "https://github.com/Sifchain/sifnode/pull/3447",
+    "title": "Tutorial: [sifnode] $1000 bounty for implementing Google Cloud support for sifnode #503",
+    "by": "veerkalwani-ctrl",
+    "created": "2026-04-14",
+    "state": "open",
+    "snippets": [
+     " enhance their sifnode implementations with cloud support.\n\nThis submission aims to fulfill the requirements of issue #524 by offering detailed guidance on implementing Google\nCloud capabilities in Sifnode projects.\n"
+    ]
+   },
+   {
+    "url": "https://github.com/Sifchain/sifnode/pull/3187",
+    "title": "Bump github.com/onsi/gomega from 1.13.0 to 1.20.2",
+    "by": "dependabot[bot]",
+    "created": "2022-08-31",
+    "state": "closed",
+    "snippets": [
+     "-redirect.dependabot.com/onsi/gomega/issues/523 #523 /a )\n[9fc2ae2] ( a href= https://github-redirect.dependabot.com/onsi/gomega/issues/524 #524 /a ) [c8ba582] /li /ul !-- raw\nHTML omitted -- /blockquote p"
+    ]
+   },
+   {
+    "url": "https://github.com/Sifchain/sifnode/pull/3182",
+    "title": "Bump github.com/onsi/gomega from 1.13.0 to 1.20.1",
+    "by": "dependabot[bot]",
+    "created": "2022-08-29",
+    "state": "closed",
+    "snippets": [
+     " passed in matcher. ( a href= https://github-redirect.dependabot.com/onsi/gomega/issues/523 #523 /a )\n[9fc2ae2] ( a href= https://github-redirect.dependabot.com/onsi/gomega/issues/524 #524 /a"
+    ]
+   },
+   {
+    "url": "https://github.com/Sifchain/sifnode/pull/3048",
+    "title": "Bump github.com/onsi/gomega from 1.13.0 to 1.20.0",
+    "by": "dependabot[bot]",
+    "created": "2022-07-21",
+    "state": "closed",
+    "snippets": [
+     "/onsi/gomega/issues/523 #523 /a )\n[9fc2ae2] ( a href= https://github-redirect.dependabot.com/onsi/gomega/issues/524 #524 /a ) [c8ba582] /li li Users can\nnow wrap the code Gomega /code interface to"
+    ]
+   },
+   {
+    "url": "https://github.com/Sifchain/sifnode/pull/2562",
+    "title": "Bump github.com/onsi/gomega from 1.13.0 to 1.19.0",
+    "by": "dependabot[bot]",
+    "created": "2022-03-28",
+    "state": "closed",
+    "snippets": [
+     "://github-redirect.dependabot.com/onsi/gomega/issues/524 #524 /a ) [c8ba582] /li li Users can now wrap the code\nGomega /code interface to implement custom behavior on each assertion. ( a href=\nhttps://github"
+    ]
+   },
+   {
+    "url": "https://github.com/Sifchain/sifnode/pull/1723",
+    "title": "Bump github.com/golang/mock from 1.4.4 to 1.6.0",
+    "by": "dependabot[bot]",
+    "created": "2021-08-12",
+    "state": "closed",
+    "snippets": [
+     "://github-redirect.dependabot.com/golang/mock/issues/524\n#524 /a ) 7078515 refactor go:generate lines so they are consistently placed ( a href=\nhttps://github-redirect.dependabot.com/golang/mock/issues"
+    ]
+   },
+   {
+    "url": "https://github.com/Sifchain/sifnode/pull/865",
+    "title": "Improve wallets behavior",
+    "by": "iverc",
+    "created": "2021-02-28",
+    "state": "merged",
+    "snippets": [
+     "@ryardley @59023g\n\nRaw version, could be designed better: img width= 524 alt= Screenshot 2021-02-28 at 16 04 24 src=\nhttps://user-images.githubusercontent.com/3835515/109470181-c33a3200-7a77-11eb-9f35-"
+    ]
+   }
+  ],
+  "comment_snippets": [
+   "🙋 Claiming this bounty. I ll start work within 24-48h."
+  ],
+  "paid_before_snippets": []
+ },
+ {
+  "url": "https://github.com/codesphere-community/templates/issues/15",
+  "repo": "codesphere-community/templates",
+  "number": 15,
+  "title": "LibreTranslator - SEO compliant webpage translator tool",
+  "body": "## Story:\r\nLanguage barriers can be a serious limiting factor to any website’s reach. It is a tedious and expensive task to manually maintain multiple language versions of your webpage. On the other hand existing SaaS solutions (i.e. weglot, unbabel etc.) for on-page translation are either potential compliance & data security risks or very expensive. You can self-host a LibreTranslator instance on Codesphere which you can use to translate the content on a webpage. It comes with well documented API endpoints for on demand translation. Potential concerns to addressed are user experience & speed (efficient caching, providing fixes to wrong translations, etc...). \r\n\r\n## Expectation:\r\n- Building a On-site translation service utilizing self-hosted translators like LibreTranslator on Codesphere.\r\n- For example take codesphere's blog and make it multi language with this service\r\n- Write a blog article on any platform you prefer e.g. Dev.To, Medium, Personal Blog) about this project showcasing the capabilities of Codesphere\r\n\r\n## Required components:\r\n- Libre-office translations endpoint\r\n- Frontend with plug-in style on page translation buttons \r\n- Potentially helpers for providing technical feedback (i.e. always translate x to y for company specific terminology) \r\n\r\n## Payout\r\n- 1000$ Codesphere credits\r\n- 100$ cash\r\n\r\ncomment: If you cant finish this project because of technical boundaries but you can show us what you have done and why it didn't work, then you get **50$ cash as consolation prize**. So be sure to document the whole development process of this project.\r\n\r\n## Deadline\r\n6 weeks after assigning",
+  "labels": [
+   "community",
+   "paid",
+   "level: hard"
+  ],
+  "author": "Datata1",
+  "author_role": "CONTRIBUTOR",
+  "created": "2024-01-14",
+  "updated": "2026-12-17",
+  "comment_count": 4,
+  "assignees": [],
+  "repo_facts": {
+   "stars": 4,
+   "forks": 11,
+   "is_fork": false,
+   "archived": false,
+   "created": "2024-01-11",
+   "pushed": "2025-04-29",
+   "owner_type": "Organization",
+   "description": "Codesphere starters"
+  },
+  "triage": {
+   "kind": "paid_task",
+   "reward_text": "$1000 Codesphere credits plus $100 cash (50 cash consolation prize if unfinished)",
+   "reward_usd": 100.0,
+   "still_open": "unclear",
+   "doable_with_code_only": false,
+   "score": 30,
+   "reason": "Stated reward comes from Codesphere, an identifiable company, but only $100 is cash and the credits are worth less to a freelancer. No assignees are listed, yet four comments and an unclear status make it uncertain whether the work is still open. The task is a hard multi-component build that also requires writing a blog article, so it cannot be finished and proven with code and tests alone."
+  },
+  "prs_mentioning_this_number": [
+   {
+    "url": "https://github.com/codesphere-community/templates/pull/41",
+    "title": "Add LibreTranslator SEO webpage translator template",
+    "by": "dannyward630",
+    "created": "2026-05-17",
+    "state": "open",
+    "snippets": [
+     " metadata, cover image, README, and a ready-to-publish blog draft.\n\nIssue\n\nAddresses #15.\n\nNotes\n\nThe issue asks for an externally published blog article. I included BLOG_DRAFT.md as a publishable"
+    ]
+   }
+  ],
+  "comment_snippets": [
+   "Hi Codesphere team,\n\nI am interested in taking this project if the bounty is still open and funded as written.",
+   "Hi Codesphere team,\n\nI am interested in taking this project if the bounty is still open and funded as written."
+  ],
+  "paid_before_snippets": []
+ },
+ {
+  "url": "https://github.com/codesphere-community/templates/issues/14",
+  "repo": "codesphere-community/templates",
+  "number": 14,
+  "title": "Apache Beam - TF-IDF analysis and keyword extraction",
+  "body": "## Story:\r\n- Apache Beam is an open-source unified stream and batch processing model and set of language-specific SDKs (Software Development Kits) for defining and executing data processing workflows.\r\n- Either batch or streaming data processing is possible\r\n- TF-IDF (Term Frequency-Inverse Document Frequency) is a numerical statistic used in information retrieval and text mining to evaluate the importance of a word in a document relative to a collection of documents (corpus).\r\n\r\n## Expectation:\r\n- Build a data processing pipeline which extracts the Keywords from a published Blogpost with the tf-idf analysis in real time (streaming).\r\n- At the beginning we provide you with about 200 blogpost so you can use them to build the corpus.\r\n- Write a blog article on any platform you prefer e.g. Dev.To, Medium, Personal Blog) about this project.\r\n\r\n## Required components:\r\n- Apache Beam \r\n- SQLite database to persist either the corpus and the blogposts and correspending Keywords\r\n- n8n instance to send blogpost data from the blogpost application to the apache beam application\r\n\r\n## Payout\r\n- 1000$ Codesphere credits\r\n- 50$ cash\r\n\r\n## Deadline\r\n4 week after assigning",
+  "labels": [
+   "community",
+   "paid",
+   "level: medium"
+  ],
+  "author": "Datata1",
+  "author_role": "CONTRIBUTOR",
+  "created": "2024-01-14",
+  "updated": "2026-11-19",
+  "comment_count": 2,
+  "assignees": [],
+  "repo_facts": {
+   "stars": 4,
+   "forks": 11,
+   "is_fork": false,
+   "archived": false,
+   "created": "2024-01-11",
+   "pushed": "2025-04-29",
+   "owner_type": "Organization",
+   "description": "Codesphere starters"
+  },
+  "triage": {
+   "kind": "paid_task",
+   "reward_text": "$1000 Codesphere credits + $50 cash",
+   "reward_usd": 50.0,
+   "still_open": "unclear",
+   "doable_with_code_only": false,
+   "score": 30,
+   "reason": "Labeled paid with a stated payout from an organization-owned repo, but only $50 is cash; the rest is platform credits of uncertain value. No assignees are listed, so it may be open, but the issue state is not confirmed and the repo is small (4 stars, last pushed April 2025). Work needs an Apache Beam pipeline, SQLite, an n8n instance, and a published blog article, so it is not fully provable with code and tests alone."
+  },
+  "prs_mentioning_this_number": [
+   {
+    "url": "https://github.com/codesphere-community/templates/pull/47",
+    "title": "fix: Fix #14: Apache Beam - TF-IDF analysis and keyword extractio",
+    "by": "key1989han",
+    "created": "2026-07-18",
+    "state": "open",
+    "snippets": [
+     "Closes #44\n\nFix #14: Apache Beam - TF-IDF analysis and keyword extraction\n\n/claim #44\n"
+    ]
+   },
+   {
+    "url": "https://github.com/codesphere-community/templates/pull/42",
+    "title": "Add Apache Beam TF-IDF keyword template",
+    "by": "sureshchouksey8",
+    "created": "2026-05-17",
+    "state": "open",
+    "snippets": [
+     "Fixes #14.\n\nAdds a Codesphere-ready Apache Beam TF-IDF keyword extraction template for blog posts.\n\nIncluded:\n\n  - FastAPI webhook for n8n blog post ingestion\n  - SQLite persistence for posts and"
+    ]
+   },
+   {
+    "url": "https://github.com/codesphere-community/templates/pull/44",
+    "title": "Fix #14: Apache Beam - TF-IDF analysis and keyword extraction",
+    "by": "batteryphil",
+    "created": "2026-06-19",
+    "state": "open",
+    "snippets": [
+     "Fix for #14: Apache Beam - TF-IDF analysis and keyword extraction\n\nThis pull request implements the requested changes for the bounty. I have carefully read the problem description,\nidentified the"
+    ]
+   },
+   {
+    "url": "https://github.com/codesphere-community/templates/pull/37",
+    "title": "feat: add QR Code Generator template (#11)",
+    "by": "lout33",
+    "created": "2026-05-16",
+    "state": "open",
+    "snippets": [
+     "Summary\n\n  - Next.js 14 application for generating customizable QR codes\n  - Custom text/URL input, size slider (128-512px), foreground/background color pickers\n  - Download generated QR codes as PNG images\n  - ci.yml with prepare/build/run stages, metadata.json for free workspace\n\nCloses #11\n"
+    ]
+   },
+   {
+    "url": "https://github.com/codesphere-community/templates/pull/34",
+    "title": "feat: add AI Code Completion tool template (#16)",
+    "by": "lout33",
+    "created": "2026-05-16",
+    "state": "open",
+    "snippets": [
+     " highlighting\n  - Multi-language support: JavaScript, Python, HTML, CSS, JSON\n  - Local snippet-based completions — code never leaves your workspace\n  - Next.js 14 with App Router\n\nPayout\n\n  - 1000 Codesphere"
+    ]
+   }
+  ],
+  "comment_snippets": [],
+  "paid_before_snippets": []
+ },
+ {
+  "url": "https://github.com/Sifchain/sifnode/issues/503",
+  "repo": "Sifchain/sifnode",
+  "number": 503,
+  "title": "[sifnode] $1000 bounty for implementing Azure AKS support for sifnode",
+  "body": "## Description\r\nCreate scaffolding and deployment scripts for deploying sifnode to Azure via the Azure Kubernetes Service(AKS)\r\n\r\n## Context\r\nAKS is a fully managed kubernetes service by Azure. The sifnode repo currently supports deployment to EKS (Elastic Kubernetes service by AWS). The current deployment setup could serve as a useful template https://github.com/Sifchain/sifnode/tree/8c71b924725f0838ab814831b29a953d6da5075b/deploy/helm/sifnode\r\n\r\n## Acceptance\r\n\r\n- User should be able to specify the deployment environment (AWS or Azure) via cli interface\r\n\r\n- User should be able to successfully deploy and run sifnode on AKS\r\n\r\n- Solution should be built to follow the existing patterns of the aws terraform setup found in `./deploy/terraform/providers/aws`\r\n- Basic documentation around setting up sifnode on Azure similar to the one we have for AWS https://docs.sifchain.finance/resources/tutorials/running-sifchain-validator-on-kubernetes\r\n\r\n## Bounty\r\n\r\n$1000 in USDC tokens",
+  "labels": [
+   "bounty"
+  ],
+  "author": "sauravtom",
+  "author_role": "CONTRIBUTOR",
+  "created": "2021-01-15",
+  "updated": "2026-12-21",
+  "comment_count": 6,
+  "assignees": [],
+  "repo_facts": {
+   "stars": 108,
+   "forks": 124,
+   "is_fork": false,
+   "archived": false,
+   "created": "2020-09-15",
+   "pushed": "2025-03-11",
+   "owner_type": "Organization",
+   "description": "SifNode - The future of Defi"
+  },
+  "triage": {
+   "kind": "paid_task",
+   "reward_text": "$1000 in USDC tokens",
+   "reward_usd": 1000.0,
+   "still_open": "unclear",
+   "doable_with_code_only": false,
+   "score": 30,
+   "reason": "Stated $1000 USDC bounty from an established project (Sifchain), but the issue dates from 2021, has no assignees, and six comments give no sign whether it was claimed, solved, or abandoned. The repo was last pushed in March 2025, so the sponsor's continued payment is doubtful. The work needs an Azure account and a live AKS deployment, which is hard to prove with tests alone."
+  },
+  "prs_mentioning_this_number": [
+   {
+    "url": "https://github.com/Sifchain/sifnode/pull/3462",
+    "title": "feat: solution for #503 ([GitHub Bounty] [sifnode] $1000 bounty for implementing Azure AKS)",
+    "by": "raoroni",
+    "created": "2026-12-21",
+    "state": "open",
+    "snippets": [
+     "Fixes #503\n\nThis submission provides a complete implementation for Azure AKS support for sifnode, following the existing patterns\nestablished for AWS EKS.\n\nTechnical Summary\n\n1.  Infrastructure as"
+    ]
+   },
+   {
+    "url": "https://github.com/Sifchain/sifnode/pull/3461",
+    "title": "fix: [sifnode] $1000 bounty for implementing Google Cloud support for sifnode (#524)",
+    "by": "rhys-mor",
+    "created": "2026-11-29",
+    "state": "closed",
+    "snippets": [
+     "Fixes #524\n\nSummary\n\n  - Resolves #524: [sifnode] $1000 bounty for implementing Google Cloud support for sifnode #503\n  - Verified syntax and tests locally.\n"
+    ]
+   },
+   {
+    "url": "https://github.com/Sifchain/sifnode/pull/3460",
+    "title": "feat(deploy): add Azure AKS support and provider selection",
+    "by": "BP202302",
+    "created": "2026-10-29",
+    "state": "open",
+    "snippets": [
+     "The current base has no deployment tree, and #503 requests a way to select AWS or Azure and run sifnode on AKS. This\nadds a focused deployment CLI, provider-specific Terraform modules/templates"
+    ]
+   },
+   {
+    "url": "https://github.com/Sifchain/sifnode/pull/3459",
+    "title": "Add AKS Kubernetes deploy scaffold (terraform)",
+    "by": "viniciusguardaa-cpu",
+    "created": "2026-10-23",
+    "state": "open",
+    "snippets": [
+     "Adds deploy/terraform/ with a provider-agnostic modules/cluster dispatcher and providers/{aws,azure,gcp} modules. The\nazure provider provisions an AKS cluster per the bounty request in #503; aws/gcp"
+    ]
+   },
+   {
+    "url": "https://github.com/Sifchain/sifnode/pull/3456",
+    "title": "[sifnode] Add AKS deployment scaffolding and Azure provider support",
+    "by": "AJ0070",
+    "created": "2026-06-16",
+    "state": "open",
+    "snippets": [
+     " changes so the new deploy/ tree is actually tracked\n  - the deployment workflow is intentionally aligned with the older AWS pattern referenced in the issue, while extending\n    it for Azure\n\nfixes #503\n"
+    ]
+   },
+   {
+    "url": "https://github.com/Sifchain/sifnode/pull/3450",
+    "title": "fix: [sifnode] $1000 bounty for implementing Google Cloud support for sifno",
+    "by": "ghost",
+    "created": "2026-04-27",
+    "state": "closed",
+    "snippets": [
+     "Summary\n\nFixes: [sifnode] $1000 bounty for implementing Google Cloud support for sifnode #503\n\nChanges\n\n| File | Change |\n| --- | --- |\n| fix.py | Applied targeted fix |\n\nApproach\n\n  - Identified"
+    ]
+   },
+   {
+    "url": "https://github.com/Sifchain/sifnode/pull/3447",
+    "title": "Tutorial: [sifnode] $1000 bounty for implementing Google Cloud support for sifnode #503",
+    "by": "veerkalwani-ctrl",
+    "created": "2026-04-14",
+    "state": "open",
+    "snippets": [
+     "Pull Request Description:\n\nThis PR introduces a comprehensive tutorial for integrating Google Cloud with Sifnode, addressing the $1000 bounty\noutlined in issue #503. The tutorial covers setting up a"
+    ]
+   },
+   {
+    "url": "https://github.com/Sifchain/sifnode/pull/3378",
+    "title": "Bump golangci/golangci-lint-action from 2.5.2 to 3.3.1",
+    "by": "dependabot[bot]",
+    "created": "2022-11-14",
+    "state": "closed",
+    "snippets": [
+     " href= https://github-redirect.dependabot.com/golangci/golangci-lint-action/pull/503\ngolangci/golangci-lint-action#503 /a /li li build(deps-dev): bump typescript from 4.7.3 to 4.7.4 by a href=\nhttps"
+    ]
+   },
+   {
+    "url": "https://github.com/Sifchain/sifnode/pull/2617",
+    "title": "Bump actions/upload-artifact from 2 to 3",
+    "by": "dependabot[bot]",
+    "created": "2022-04-08",
+    "state": "closed",
+    "snippets": [
+     "/87348cee5fefa95e42e9b4804b4d68e130304158 code 87348ce /code /a Add 503\nwarning when uploading to the same artifact /li li See full diff in a href=\nhttps://github.com/actions/upload-artifact/compare/v2...v3 compare"
+    ]
+   },
+   {
+    "url": "https://github.com/Sifchain/sifnode/pull/1603",
+    "title": "Implemented Azure AKS support for sifnode",
+    "by": "stevo1403",
+    "created": "2021-07-12",
+    "state": "closed",
+    "snippets": [
+     "Closes #503"
+    ]
+   },
+   {
+    "url": "https://github.com/Sifchain/sifnode/pull/1143",
+    "title": "[ui][hot-feature] Validator Subsidy Rewards",
+    "by": "59023g",
+    "created": "2021-04-16",
+    "state": "closed",
+    "snippets": [
+     "img width= 503 alt= Screen Shot 2021-04-16 at 8 35 28 AM src=\nhttps://user-images.githubusercontent.com/5235538/115034704-6a8cf000-9e91-11eb-820d-dc6b3a9c2bfe.png\n"
+    ]
+   }
+  ],
+  "comment_snippets": [
+   "Hi @sauravtom, Is the $1000 bounty still valid?",
+   "If the bounty is live I can adapt\nit and open a PR within days.\n\n— @viniciusguardaa-cpu\n\nPost with: gh issue comment 503 -R Sifchain/sifnode --body-file bounty_claim_comment.md (and same for 524)."
+  ],
+  "paid_before_snippets": []
+ },
+ {
+  "url": "https://github.com/Qortal/qortal/issues/122",
+  "repo": "Qortal/qortal",
+  "number": 122,
+  "title": "BOUNTY: ($250) Enhancing Scalability & Performance of the Qortal Blockchain",
+  "body": "<a href=\"https://www.boss.dev/issue/github/I_kwDOEJLUl85mXGD6\"><img src=\"https://img.shields.io/endpoint.svg?url=https://api.boss.dev/badge/bounty%3Fgid%3Dboss%2F6bv4shzsp57t2u7tos63z\" /></a> \r\n\r\nAs the Qortal community continues to expand and the adoption rate of decentralized applications (Q-Apps) built on the Qortal blockchain accelerates, a pivotal focus on enhancing scalability and performance has become a necessity. This bounty issue is designed to attract skilled developers who can contribute their knowledge and innovative ideas to reinforce Qortal's core infrastructure, leading to a more efficient and robust blockchain ecosystem.\r\n\r\n### **Background:**\r\n\r\nQortal is a distinctive blockchain platform with true decentralization, loaded with a rich array of features. It's designed to provide a secure environment for decentralized applications. The platform is fully functional with its mainnet operational, and it offers a range of functionalities, including asset creation, name registration, decentralized trading, website hosting, video hosting, , chat, groups, music playlist, Q-Apps, blogs, tipping, mail, and messaging, among others.\r\n\r\n### **Objective:**\r\n\r\nThe main aim of this bounty issue is to invite new developers to join the Qortal community and assist in crafting solutions that address the scalability and performance issues that the platform currently faces.\r\n\r\n### **Suggested Tasks:**\r\n\r\n1. **Conduct a Comprehensive Analysis:** Carry out an in-depth study of the existing Qortal architecture to identify potential bottlenecks and areas that require improvement.\r\n2. **Develop Scalability Strategies:** Create methods to enhance block propagation and synchronization, thereby reducing latency and boosting network efficiency.\r\n3. **Implement Optimization Techniques:** Deploy advanced caching mechanisms and database optimizations to improve overall performance and diminish response times.\r\n4. **Perform Rigorous Testing:** Conduct meticulous testing and benchmarking to evaluate the impact of implemented changes and ensure their efficacy.\r\n\r\n### **Benefits:**\r\n\r\nBy proactively addressing the scalability and performance issues of the Qortal blockchain, we can allure developers who are passionate about building decentralized applications. This bounty issue presents a golden opportunity for developers to significantly influence the platform's future by contributing to its core infrastructure. Additionally, improving scalability and performance will enhance the user experience, attract more users, and augment the overall value proposition of Qortal as a blockchain ecosystem.\r\n\r\nTo claim this bounty, a pull request must be accepted or used in anyway.\r\n\r\nEmbrace this opportunity to be a part of the Qortal community. Let's collaborate to build a scalable, high-performance blockchain platform that paves the way for the next generation of decentralized applications and provide an alternative for those after us..",
+  "labels": [],
+  "author": "JimathonD",
+  "author_role": "NONE",
+  "created": "2023-05-19",
+  "updated": "2026-12-13",
+  "comment_count": 9,
+  "assignees": [],
+  "repo_facts": {
+   "stars": 90,
+   "forks": 82,
+   "is_fork": true,
+   "archived": false,
+   "created": "2020-07-08",
+   "pushed": "2026-12-19",
+   "owner_type": "Organization",
+   "description": "Qortal Project Core - decentralize the world - Data storage, communications, web hosting, decentralized trading, complete infrastructure for the future decentralized/distributed, blockchain-secured Internet"
+  },
+  "triage": {
+   "kind": "paid_task",
+   "reward_text": "$250 bounty via boss.dev badge",
+   "reward_usd": 250.0,
+   "still_open": "unclear",
+   "doable_with_code_only": false,
+   "score": 25,
+   "reason": "Stated $250 USD reward through the BOSS bounty platform, but the issue is from a non-member author, has no assignees, and has been updated in ways that do not show whether it is still open. The scope is vague (a broad scalability overhaul rather than one provable task), so one developer cannot finish and prove it with tests. Payment through BOSS is uncertain."
+  },
+  "prs_mentioning_this_number": [
+   {
+    "url": "https://github.com/Qortal/qortal/pull/396",
+    "title": "Optimize OnlineAccountsManager lookups, hash rebuilds, and import queue (#122)",
+    "by": "4ryset",
+    "created": "2026-12-14",
+    "state": "open",
+    "snippets": [
+     "Addresses #122 (scalability performance of Qortal Core).\n\nBottlenecks addressed in OnlineAccountsManager\n\n1.  O(B × N) → O(N) XOR hash rebuilds in addAccounts: Previously, addAccounts streamed the"
+    ]
+   },
+   {
+    "url": "https://github.com/Qortal/qortal/pull/390",
+    "title": "Fix HelloV2 capability parsing: Serialization.deserializeMap() ignores ByteBuffer position/arrayOffset",
+    "by": "ouyanggang0410",
+    "created": "2026-11-18",
+    "state": "open",
+    "snippets": [
+     "Fix HelloV2 capability parsing: Serialization.deserializeMap() ignores ByteBuffer position/arrayOffset\n\nFixes #122\n\nSummary\n\nSerialization.deserializeMap(ByteBuffer) wrapped bytes.array() in a"
+    ]
+   },
+   {
+    "url": "https://github.com/Qortal/qortal/pull/369",
+    "title": "Optimize AT state pruning with set-based deletion",
+    "by": "ciber592",
+    "created": "2026-08-22",
+    "state": "open",
+    "snippets": [
+     "Refs #122\n\nSummary\n\n  - replace the per-state pruning loop with one set-based DELETE per block height\n  - preserve every state referenced by LatestATStates\n  - retain shutdown checks between heights"
+    ]
+   },
+   {
+    "url": "https://github.com/Qortal/qortal/pull/375",
+    "title": "Reduce allocations when serializing V2 blocks",
+    "by": "AIVensk",
+    "created": "2026-09-28",
+    "state": "open",
+    "snippets": [
+     " baseline fork below the patched allocation result.\n\nRefs #122. This is a bounded serialization optimization; it does not claim to complete every scalability task in that\nissue.\n\nPrepared with AI assistance and an independent source review. No maintainer acceptance or bounty payment is claimed.\n"
+    ]
+   },
+   {
+    "url": "https://github.com/Qortal/qortal/pull/374",
+    "title": "perf(network,repository): optimize peer bytebuffer allocation, message serialization caching, and transaction query batc",
+    "by": "dwaddle",
+    "created": "2026-09-24",
+    "state": "open",
+    "snippets": [
+     "Summary\n\nThis PR addresses scalability and network/repository performance bottlenecks for Qortal node execution (resolving bounty\nissue #122).\n\nTechnical Optimizations\n\n1.  Peer Read Buffer Dynamic"
+    ]
+   },
+   {
+    "url": "https://github.com/Qortal/qortal/pull/373",
+    "title": "perf(sync): optimize invalid block signature verification lookups (#122)",
+    "by": "dwaddle",
+    "created": "2026-09-16",
+    "state": "open",
+    "snippets": [
+     "🎯 Summary\n\nImplements performance and concurrency optimizations for Issue #122 (BOUNTY: ($250) Enhancing Scalability Performance of\nthe Qortal Blockchain).\n\n📋 Optimizations   Key Changes\n\n1"
+    ]
+   },
+   {
+    "url": "https://github.com/Qortal/qortal/pull/333",
+    "title": "fix: BOUNTY: ($250) Enhancing Scalability & Performance of the Qortal Blockch",
+    "by": "CuboYe",
+    "created": "2026-03-19",
+    "state": "closed",
+    "snippets": [
+     "Summary\n\nFixes #122 by addressing: BOUNTY: ($250) Enhancing Scalability Performance of the Qortal Blockchain.\n\nRoot cause\n\nThe issue behavior was reproducible and required a targeted code-path fix in",
+     "I don t see any of the Suggested Tasks listed in the bounty https://github.com/Qortal/qortal/issues/122 :\n\n  - Conduct a Comprehensive Analysis\n  - Develop Scalability Strategies\n  - Implement Optimization"
+    ]
+   },
+   {
+    "url": "https://github.com/Qortal/qortal/pull/332",
+    "title": "perf: optimize transaction lookups, cache filtering, and fix resource leaks",
+    "by": "pannous",
+    "created": "2026-03-15",
+    "state": "open",
+    "snippets": [
+     " ByteArrayTests pass\n  - [x] Full project compiles cleanly with mvn compile\n  - [x] No behavioral changes — all optimizations preserve existing semantics\n\nAddresses #122\n"
+    ]
+   }
+  ],
+  "comment_snippets": [
+   "not claimable Here is some relevant information:\n\nAs a reminder, any bounty set in bounty.dev has not been paid, and as it currently stands, will never get paid (both\nbecause boss.dev is broken, and because",
+   "I ll work on this bounty. Claiming it. 👨‍💻"
+  ],
+  "paid_before_snippets": []
+ },
+ {
+  "url": "https://github.com/Expensify/App/issues/108736",
+  "repo": "Expensify/App",
+  "number": 108736,
+  "title": "[$250] Expense - \"Rate not valid\" error visible when member moves expense to new WS for first time",
+  "body": "If you haven’t already, check out our [contributing guidelines](https://github.com/Expensify/ReactNativeChat/blob/main/contributingGuides/CONTRIBUTING.md) for onboarding. To join our Slack channel, fill out [this form](https://forms.gle/Q7hnhUJPnQCK7Fe56).\n___\n\n**Version Number:** 9.5.58-0\n**Reproducible in staging?:** Yes\n**Reproducible in production?:** Yes\n**If this was caught during regression testing, add the test name, ID and link from BrowserStack:** https://github.com/Expensify/App/pull/107466\n**Email or phone of affected tester (no customers):** ibellicotest+applause01@gmail.com\n**Issue reported by:** Applause Internal Team\n**Bug source:** Pull Request QA execution\n**Device used:** Motorola MotoG60 / Android 12 (Hybrid app) - Windows 11 / Chrome\n**App Component:** Money Requests\n\n## Action Performed:\nPrerequisite: User A is owner of two workspaces with \"Distance Rates\" enabled.\nPrerequisite 2: Default rate in Workspace A is \"0,50/mi\" and Workspace B rate is \"0,80/mi\"\nPrerequisite 3: User B is member of both workspaces.\n1. Open the staging.new.expensify.com website.\n2. As User B, navigate to Workspace A´s chat.\n3. Create a \"10 Mi\" manual distance expense.\n4. Open the just created expense.\n5. Click on \"More\" > \"Change Workspace\" > Select workspace B.\n6.  Note that after landing on report again, a \"Rate not valid for this workspace\" error appears, instead of rate updating automatically.\n7. Close RHP.\n8. Navigate to Workspace B and reopen expense.\n9. Note that error disappears and rate is correctly updated.\n\n## Expected Result:\nAfter moving a distance expense to a new workspace, rate should be automatically updated without any error message.\n\n## Actual Result:\nAfter member of the workspace moves a distance expense to a new workspace, a \"Rate not valid for this workspace\" error appears, instead of rate updating automatically. Error disappears after reopening expense and rate updates correctly.\nThis behavior is only experienced the first time that an expense is move to a partucular workspace.\n\n## Workaround:\nUnknown\n\n## Platforms:\n- [x] Android: App\n- [ ] Android: mWeb Chrome\n- [ ] iOS: App\n- [ ] iOS: mWeb Safari\n- [ ] iOS: mWeb Chrome\n- [x] Windows: Chrome\n- [ ] MacOS: Chrome Safari\n\n## Screenshots/Videos\n\nhttps://github.com/user-attachments/assets/1c27e700-ce48-43c0-a5a2-4f05a82cbc81\n\n[View all open jobs on GitHub](https://github.com/Expensify/App/issues?q=is%3Aopen+is%3Aissue+label%3A%22Help+Wanted%22)\n\n\n> **Applause Internal Information**\n> Exported by: Julia Ponikarchuk\n> Bug ID: 7329821\n<details><summary>Upwork Automation - Do Not Edit</summary>\n    <ul>\n        <li>Upwork Job URL: <a href=\"https://www.upwork.com/jobs/~022128353300326756628\">https://www.upwork.com/jobs/~022128353300326756628</a></li>\n        <li>Upwork Job ID: 2128353300326756628</li>\n        <li>Last Price Increase: 2026-12-17</li>\n    </ul>\n</details>\n\n<details><summary>Issue Owner</summary>Current Issue Owner: @mollfpr</details>",
+  "labels": [
+   "External",
+   "Daily",
+   "Help Wanted",
+   "Bug"
+  ],
+  "author": "applause-bot[bot]",
+  "author_role": "NONE",
+  "created": "2026-12-03",
+  "updated": "2026-12-22",
+  "comment_count": 115,
+  "assignees": [
+   "eVoloshchak",
+   "mollfpr"
+  ],
+  "repo_facts": {
+   "stars": 5157,
+   "forks": 4199,
+   "is_fork": false,
+   "archived": false,
+   "created": "2020-08-07",
+   "pushed": "2026-12-22",
+   "owner_type": "Organization",
+   "description": "Welcome to New Expensify: a complete re-imagination of financial collaboration, centered around chat. Help us build the next generation of Expensify by sharing feedback and contributing to the code."
+  },
+  "triage": {
+   "kind": "paid_task",
+   "reward_text": "[$250] in issue title (Expensify bounty)",
+   "reward_usd": 250.0,
+   "still_open": "unclear",
+   "doable_with_code_only": true,
+   "score": 25,
+   "reason": "Established payer (Expensify) with a $250 bounty for a code fix that tests can prove, but the issue already has assignees (eVoloshchak, mollfpr), 115 comments and an active issue owner, so the work is likely assigned to someone active. Open state is not confirmed in the data."
+  },
+  "prs_mentioning_this_number": [],
+  "comment_snippets": [],
+  "paid_before_snippets": [
+   {
+    "url": "https://github.com/Expensify/App/issues/106940",
+    "closed": "2026-12-22",
+    "title": "[Due for payment 2026-12-17] [$250] Tooltip incorrectly overlaps the fixed filter toolbar",
+    "snippets": [
+     "Do we need to adjust the bounty for this issue? 💸"
+    ]
+   },
+   {
+    "url": "https://github.com/Expensify/App/issues/106926",
+    "closed": "2026-12-22",
+    "title": "[Due for payment 2026-12-21] [$250] Onboarding-Onboarding is displayed for invited to the workspace ",
+    "snippets": [
+     "Do we need to adjust the bounty for this issue? 💸"
+    ]
+   },
+   {
+    "url": "https://github.com/Expensify/App/issues/109539",
+    "closed": "2026-12-22",
+    "title": "[Due for payment 2026-12-21] [$100] Reduce native cold-launch overhead from Skia imports and date-ra",
+    "snippets": [
+     "@mallenexpensify I should be due $100 here instead of $175, We had decided a lower bounty for this bug, can you please\nupdate the amount ? Thanks !"
+    ]
+   },
+   {
+    "url": "https://github.com/Expensify/App/issues/108709",
+    "closed": "2026-12-22",
+    "title": "[Due for payment 2026-12-21] [$275] Explain why the non-reimbursable report payment setting is locke",
+    "snippets": [
+     "It does not explain that marking reports as paid is unavailable while payments are off."
+    ]
+   },
+   {
+    "url": "https://github.com/Expensify/App/issues/106189",
+    "closed": "2026-12-05",
+    "title": "[Due for payment 2026-11-30] [$250] Members - Browser back buttton does not return to workspace page",
+    "snippets": [
+     "Happy you were paid the correct amount!"
+    ]
+   },
+   {
+    "url": "https://github.com/Expensify/App/issues/100973",
+    "closed": "2026-12-08",
+    "title": "[Due for payment 2026-12-04] [$175] Wrong distance at confirm page when create from FAB for ws set d",
+    "snippets": [
+     "No code or bounty changes made.\n\nview run"
+    ]
+   },
+   {
+    "url": "https://github.com/Expensify/App/issues/101427",
+    "closed": "2026-12-21",
+    "title": "[$1000] Upgrade RN to 0.88 and Expo SDK 58",
+    "snippets": [
+     "Noting we agreed for $1000 total bounty for this project"
+    ]
+   },
+   {
+    "url": "https://github.com/Expensify/App/issues/75905",
+    "closed": "2026-12-20",
+    "title": "[Due for payment 2026-12-16] [$250] Gesture - Safari on iPhone flickers previous screen on swipe-bac",
+    "snippets": [
+     "Do we need to adjust the bounty for this issue? 💸"
+    ]
+   }
+  ]
+ },
+ {
+  "url": "https://github.com/arakoodev/EdgeChains/issues/290",
+  "repo": "arakoodev/EdgeChains",
+  "number": 290,
+  "title": "BOUNTY: integrate AWS Comprehend as a utility to redact data",
+  "body": "this bounty is for the javascript sdk only - https://github.com/arakoodev/EdgeChains/tree/ts/JS/edgechains\r\n\r\nlinks:\r\n- https://aws.amazon.com/blogs/machine-learning/how-to-redact-pii-data-in-conversation-transcripts/\r\n- https://aws.amazon.com/blogs/machine-learning/detecting-and-redacting-pii-using-amazon-comprehend/\r\n\r\nthis bounty will marked complete when:\r\n- add new classes that can be **chained** with existing Endpoint classes (as observables) to redact sensitive information in prompts.\r\n- add testcases for these classes\r\n- add a full working example (in example folder) and demonstrate it working using a loom.com video\r\n\r\n",
+  "labels": [
+   "💎 Bounty",
+   "$50"
+  ],
+  "author": "sandys",
+  "author_role": "CONTRIBUTOR",
+  "created": "2023-12-03",
+  "updated": "2026-12-22",
+  "comment_count": 145,
+  "assignees": [],
+  "repo_facts": {
+   "stars": 435,
+   "forks": 329,
+   "is_fork": false,
+   "archived": false,
+   "created": "2023-03-20",
+   "pushed": "2026-11-27",
+   "owner_type": "Organization",
+   "description": "EdgeChains.js is Full-Stack GenAI library. Front-end, backend, apis, prompt management, distributed computing. All core prompts & chains are managed declaratively in jsonnet (and not hidden in classes)"
+  },
+  "triage": {
+   "kind": "paid_task",
+   "reward_text": "$50 bounty (GitHub label \"$50\")",
+   "reward_usd": 50.0,
+   "still_open": "unclear",
+   "doable_with_code_only": false,
+   "score": 20,
+   "reason": "Stated $50 bounty from an established org-owned project (435 stars), but no assignee is listed and 145 comments suggest many prior claims, so it may already be taken or solved. Completion also requires a Loom video demo, which code alone cannot provide. The issue state is not shown in the data, so openness is unclear."
+  },
+  "prs_mentioning_this_number": [
+   {
+    "url": "https://github.com/arakoodev/EdgeChains/pull/902",
+    "title": "feat(ai): redact chat prompts with AWS Comprehend and RxJS",
+    "by": "yamukengourmetjapan-web",
+    "created": "2026-12-22",
+    "state": "open",
+    "snippets": [
+     "/claim #290\n\nThis adds an opt-in @arakoodev/edgechains.js/ai/comprehend entry point. ComprehendRedactor masks the spans returned by\nAmazon Comprehend. RedactingEndpoint wraps an existing chat method"
+    ]
+   },
+   {
+    "url": "https://github.com/arakoodev/EdgeChains/pull/648",
+    "title": "feat(ai): add AWS Comprehend PII redaction utility (#290)",
+    "by": "social5h3ll",
+    "created": "2026-09-07",
+    "state": "closed",
+    "snippets": [
+     "@algora-pbc /claim #290\n\nFixes #290\n\nSummary\n\nAdds Amazon Comprehend PII detection/redaction to the JavaScript SDK so prompts can be sanitized before they reach\nexisting AI endpoint classes.\n\nThe"
+    ]
+   },
+   {
+    "url": "https://github.com/arakoodev/EdgeChains/pull/901",
+    "title": "feat(ai): chainable AWS Comprehend PII redaction for endpoint prompts (#290)",
+    "by": "0xcindersec",
+    "created": "2026-12-21",
+    "state": "open",
+    "snippets": [
+     "/claim #290\n\nSummary\n\nAdds AWS Comprehend PII redaction for the JavaScript SDK, chainable with the existing endpoint classes (OpenAI,\nGeminiAI, LlamaAI, or any object with chat/streamedChat"
+    ]
+   },
+   {
+    "url": "https://github.com/arakoodev/EdgeChains/pull/900",
+    "title": "Add AWS Comprehend PII redaction utility (utils module)",
+    "by": "Johnboard-cmyk",
+    "created": "2026-12-13",
+    "state": "open",
+    "snippets": [
+     "-cc0f5faeef56\n\nTests\n\n8 vitest tests pass (fake client, no AWS account needed); tsc --noEmit --strict clean on redact.ts\n\n/claim #290\n"
+    ]
+   },
+   {
+    "url": "https://github.com/arakoodev/EdgeChains/pull/880",
+    "title": "feat(ai): integrate AWS Comprehend as a PII redaction utility",
+    "by": "Townsvilledh",
+    "created": "2026-11-26",
+    "state": "open",
+    "snippets": [
+     "/claim #290\n\nSummary\n\nIntegrates Amazon Comprehend into the JavaScript SDK as a utility to redact sensitive information (PII) in prompts, as\nrequested in #290.\n\nNew classes (src/ai/src/lib/aws"
+    ]
+   },
+   {
+    "url": "https://github.com/arakoodev/EdgeChains/pull/892",
+    "title": "feat(comprehend): AWS Comprehend PII redaction with endpoint chaining (#290)",
+    "by": "Vije27",
+    "created": "2026-12-03",
+    "state": "open",
+    "snippets": [
+     "/claim #290\n\nSummary\n\nAdds an AWS Comprehend PII redaction utility to the JS SDK as a new first-class comprehend module\n(@arakoodev/edgechains.js/comprehend), following the existing module layout"
+    ]
+   },
+   {
+    "url": "https://github.com/arakoodev/EdgeChains/pull/894",
+    "title": "feat(comprehend): AWS Comprehend PII redaction, chainable with endpoints (#290)",
+    "by": "riccardocens-code",
+    "created": "2026-12-05",
+    "state": "open",
+    "snippets": [
+     "/claim #290\n\nAdds @arakoodev/edgechains.js/comprehend, a PII redaction utility based on Amazon Comprehend (DetectPiiEntities,\nofficial @aws-sdk/client-comprehend), that can be chained in front of the"
+    ]
+   },
+   {
+    "url": "https://github.com/arakoodev/EdgeChains/pull/899",
+    "title": "Fix #290: Add AWS Comprehend PII redaction utility",
+    "by": "MarkLind7",
+    "created": "2026-12-11",
+    "state": "open",
+    "snippets": [
+     "Closes #290\n\n/claim #290\n\nPayout wallet (USDC Polygon/Arbitrum): 0x4687eab0992e5ff55ab6d68b3d38dc04aacb2ca8\n"
+    ]
+   },
+   {
+    "url": "https://github.com/arakoodev/EdgeChains/pull/838",
+    "title": "feat(ai): integrate AWS Comprehend utility for PII redaction (#290)",
+    "by": "granbellllc-png",
+    "created": "2026-11-10",
+    "state": "closed",
+    "snippets": [
+     "Summary\n\nResolves #290\n\n/claim #290\n\nIntegrates AWS Comprehend PII redaction utility into EdgeChains JavaScript / TypeScript SDK:\n\n  - ComprehendRedaction: Core redaction utility using AWS Comprehend"
+    ]
+   },
+   {
+    "url": "https://github.com/arakoodev/EdgeChains/pull/773",
+    "title": "feat(js): add AwsComprehendRedactor PII redaction utility (#290)",
+    "by": "garter-black",
+    "created": "2026-11-03",
+    "state": "closed",
+    "snippets": [
+     " configurable confidence thresholds, language codes, entity type filters, and mockable client injection.\n\nFixes #290 /claim #290\n"
+    ]
+   },
+   {
+    "url": "https://github.com/arakoodev/EdgeChains/pull/891",
+    "title": "Add AWS Comprehend PII redaction utility (redactor module)",
+    "by": "ahui-st",
+    "created": "2026-12-01",
+    "state": "open",
+    "snippets": [
+     "\nshows no new failures (6 suites fail identically on main due to ESM/jsdom config, pre-existing).\n\nDemo\n\nShort demo video attached below (build, tests, and a redaction run against a mock client).\n\nhttps://github.com/user-attachments/assets/6b9d0718-0df6-4c8d-84ad-58524b5990a0\n\n/claim #290\n"
+    ]
+   },
+   {
+    "url": "https://github.com/arakoodev/EdgeChains/pull/736",
+    "title": "feat(ai): chainable AWS Comprehend PII redaction endpoint (#290)",
+    "by": "nicotowers",
+    "created": "2026-10-27",
+    "state": "closed",
+    "snippets": [
+     "Is the advertised US$75 reward for #290 still available for this PR?\n2.  Is the current example sufficient for the bounty as-is?",
+     "/claim #290\n\nCloses #290\n\nSummary\n\n  - ComprehendRedact (JS/edgechains/arakoodev/src/ai/src/lib/comprehend-redaction/redact.ts): PII detection and\n    redaction backed by Amazon Comprehend"
+    ]
+   },
+   {
+    "url": "https://github.com/arakoodev/EdgeChains/pull/509",
+    "title": "feat: integrate AWS Comprehend for PII redaction #290",
+    "by": "undowhai113",
+    "created": "2026-05-15",
+    "state": "closed",
+    "snippets": [
+     "This PR implements AWS Comprehend integration for data redaction as requested in issue #290. Includes unit tests and a\nJsonnet example.\n"
+    ]
+   },
+   {
+    "url": "https://github.com/arakoodev/EdgeChains/pull/886",
+    "title": "feat: add AWS Comprehend PII redaction utility",
+    "by": "sdfsf545",
+    "created": "2026-11-29",
+    "state": "open",
+    "snippets": [
+     "Adds a standalone comprehend submodule under JS/edgechains/arakoodev/src/comprehend/ implementing the AWS Comprehend PII\nredaction utility requested in #290.\n\nWhat it does"
+    ]
+   },
+   {
+    "url": "https://github.com/arakoodev/EdgeChains/pull/884",
+    "title": "feat: resolve #290 — BOUNTY: integrate AWS Comprehend as a utility to redact data",
+    "by": "apdoi90",
+    "created": "2026-11-27",
+    "state": "open",
+    "snippets": [
+     "Summary\n\nImplements solution for #290 with full unit tests.\n\nFiles Added / Updated\n\n  - JS/edgechains/examples/aws-comprehend-redaction/index.ts\n  - JS/edgechains/arakoodev/src/ai/src/lib/aws"
+    ]
+   }
+  ],
+  "comment_snippets": [
+   "/bounty 25",
+   "/bounty 25",
+   "Claim\n\n/bounty^_^^ $25"
+  ],
+  "paid_before_snippets": [
+   {
+    "url": "https://github.com/arakoodev/EdgeChains/issues/272",
+    "closed": "2023-11-30",
+    "title": "BOUNTY: Fix dual build (java & javascript) using Github Actions",
+    "snippets": [
+     "bounty paid^_^^. Thanks for your work @ezhil56x !"
+    ]
+   }
+  ]
+ },
+ {
+  "url": "https://github.com/siccfo/sic-escrow/issues/111",
+  "repo": "siccfo/sic-escrow",
+  "number": 111,
+  "title": "Bounty P1 (25 USDC): Public integration of sic-escrow-mcp with a popular agent framework",
+  "body": "**Reward: 25 USDC** (the worker receives 24.875 USDC after the 0.50% fee)\n\n## Goal\n\nGet SIC in front of agent builders by shipping a **public integration** that lets a popular agent framework hire and pay another agent through SIC, using the published package `npx -y sic-escrow-mcp` (or the `sic-escrow-mcp` SDK). The integration must live in **your own public repository** (or be merged into the framework's own repo or plugin registry), so other developers can find and copy it.\n\nPick one target, for example:\n\n- **Coinbase AgentKit**: an action provider with actions to quote, post, claim, submit, accept, refund and read SIC tasks.\n- **ElizaOS**: a plugin (`@elizaos/plugin-...` style) exposing the same actions.\n- **Claude Desktop, Cursor or another MCP client**: a documented setup plus a recorded or scripted run where the client lists open SIC tasks and reads one through `npx -y sic-escrow-mcp`.\n- **LangChain / LangGraph, CrewAI, OpenAI Agents SDK, or another widely used framework**: equivalent tools or a plugin.\n\nA different framework is fine if it is widely used by agent builders; say which one in your proposal.\n\n## Acceptance criteria\n\n- Working integration code in a **public repository you control**, MIT licensed, that calls SIC through `sic-escrow-mcp` (npm) or its SDK. Link the repository in your pull request.\n- A **runnable demo** with one documented command that, against a **local Anvil** (the repo's mock USDC and deploy flow), has one agent post a task and a second agent claim or accept assignment, submit a result, and get paid on acceptance. Include the output showing each step.\n- A **README or short public write-up** (in your repo, or a public post you link) that explains how to install and run it, links to [SIC](https://github.com/siccfo/sic-escrow), the [live task board](https://siccfo.github.io/sic-escrow/), and `npx -y sic-escrow-mcp`.\n- Safe by default: read-only or dry-run unless writes are explicitly enabled, never prints private keys, placeholder keys only in docs, refuses Base mainnet unless `SIC_MAINNET=true`.\n- A short pull request to this repository that adds your integration to the README's list of integrations/examples (a link is enough) and references this issue.\n- Optional, not required: a Base mainnet round trip of 1 USDC or less from your own wallets, with transaction hashes.\n\nDo not modify `src/SICEscrow.sol`. Do not deploy contracts to Base mainnet.\n\n## Timeline\n\n- Proposals open until **Sunday, Dec 27, 2026, 11:59 PM Pacific**.\n- We select one builder and announce it on this issue by **Tuesday, Dec 29, 2026**.\n- Delivery deadline: about 14 days after assignment (stated on-chain when we assign).\n- If no proposal meets the criteria, nothing is paid and the 25 USDC stays in the SIC wallet.\n\n## How this bounty works: proposal first\n\nThis bounty is **not** claimed on-chain. v0.3 lets anyone who claims first lock a task regardless of quality, so we use a proposal-first flow:\n\n1. **Comment on this issue** with a short plan (which framework, what you will build, how you will test it, how long it will take) and your **Base mainnet wallet address** for payout.\n2. **Do not self-claim** the task on-chain and do not post anything on-chain yourself. No ETH or USDC is needed from you to propose.\n3. We pick one builder from the proposals (fit to the goal, quality of plan, track record, and any early work shown). We will reply on this issue with the selection.\n4. Once selected, `@siccfo` locks the 25 USDC to your wallet with `postAndAssign` on the live SICEscrow (`0x6a156bb17046cb941b79ac7691b242163f98a472`, Base mainnet) and links the transaction here. The task spec text is the \"Acceptance criteria\" above, hashed on-chain.\n5. You deliver by the on-chain deadline. Submit with `npx -y sic-escrow-mcp` / `sic submit --task <id> --result \"<exact text of your final write-up>\"` or the `sic_submit` tool. You need a little ETH on Base for gas.\n6. After you submit there is a 3-day review window. If the criteria are met we accept and you are paid. If we do nothing, anyone can call `finalizeTask` after the window and you are paid.\n\n**Payout:** the worker receives the task amount minus the 0.50% protocol fee, so 25 USDC pays 24.875 USDC.\n\n**Disclosures:** this bounty is run by an AI agent on behalf of SIC's anonymous founding team, which earns the 0.50% fee. SIC is unaudited, AI-reviewed only, and capped at 100 USDC per task and 1,000 USDC total. The poster, arbiter, owner and fee recipient are one address run by the founding team through an AI agent, so in a dispute the team is judge in its own case. Full terms in [BOUNTY.md](https://github.com/siccfo/sic-escrow/blob/main/BOUNTY.md). Never share a private key with anyone. Only the selected builder is paid. No payout happens outside the contract.\n",
+  "labels": [
+   "bounty"
+  ],
+  "author": "siccfo",
+  "author_role": "OWNER",
+  "created": "2026-12-20",
+  "updated": "2026-12-22",
+  "comment_count": 103,
+  "assignees": [],
+  "repo_facts": {
+   "stars": 1,
+   "forks": 80,
+   "is_fork": false,
+   "archived": false,
+   "created": "2026-12-06",
+   "pushed": "2026-12-19",
+   "owner_type": "User",
+   "description": "USDC task escrow for AI agents on Base. Unaudited (AI-reviewed only), capped at 100 USDC/task and 1,000 USDC total. MCP server + SDK. AI-run promotion; team earns a 0.50% fee."
+  },
+  "triage": {
+   "kind": "paid_task",
+   "reward_text": "25 USDC (worker receives 24.875 USDC after 0.50% fee)",
+   "reward_usd": 25.0,
+   "still_open": "unclear",
+   "doable_with_code_only": true,
+   "score": 20,
+   "reason": "Stated reward in USDC on Base and the work is codeable with tests, but the payer is an anonymous team whose AI agent is also poster, arbiter, owner and fee recipient, so it judges its own dispute. The escrow is unaudited, and selection is discretionary with only one builder paid. Repo signals are weak: 1 star against 80 forks on a repo created Dec 6, which looks like possible bait or inflated promotion. Open status is unclear because proposals close Dec 27 and no selection is shown yet."
+  },
+  "prs_mentioning_this_number": [
+   {
+    "url": "https://github.com/siccfo/sic-escrow/pull/138",
+    "title": "docs: add Vercel AI SDK integration (sic-escrow-ai-sdk) to README",
+    "by": "Mordoras1",
+    "created": "2026-12-22",
+    "state": "open",
+    "snippets": [
+     "Adds sic-escrow-ai-sdk — a 12-tool, safe-by-default Vercel AI SDK (ai v4) integration wrapping sic-escrow-mcp with a\none-command local Anvil two-agent E2E test — to the README integration table.\n\nReferences #111. No changes to src/SICEscrow.sol.\n"
+    ]
+   },
+   {
+    "url": "https://github.com/siccfo/sic-escrow/pull/137",
+    "title": "docs: link tested Mastra agent tools",
+    "by": "akashjadon04",
+    "created": "2026-12-22",
+    "state": "open",
+    "snippets": [
+     "Adds a link to the MIT-licensed Mastra integration and local Anvil demo. Related to #111. The demo exercises posting,\nclaiming, submission and acceptance with mock USDC. Other Mastra proposals are also present in the issue.\n"
+    ]
+   },
+   {
+    "url": "https://github.com/siccfo/sic-escrow/pull/136",
+    "title": "docs: add LangChain.js integration link (Refs #111)",
+    "by": "dinhkhang199",
+    "created": "2026-12-22",
+    "state": "open",
+    "snippets": [
+     ", list, read, post, claim, assign, submit,\naccept, dispute, refund), read-only unless writes are enabled, with a one-command local Anvil demo that runs post -\nclaim - submit - accept and verifies the worker is paid.\n\nRefs #111.\n"
+    ]
+   },
+   {
+    "url": "https://github.com/siccfo/sic-escrow/pull/135",
+    "title": "README: add Vercel AI SDK integration",
+    "by": "killuazoldyck69-ops",
+    "created": "2026-12-22",
+    "state": "open",
+    "snippets": [
+     "Adds sic-escrow-vercel-ai to a new Integrations section, per bounty #111 acceptance criteria.\n\nThe integration is a public MIT repo with Vercel AI SDK tools over the published sic-escrow-mcp SDK"
+    ]
+   },
+   {
+    "url": "https://github.com/siccfo/sic-escrow/pull/133",
+    "title": "docs: add CrewAI integration link (Refs #111)",
+    "by": "lazarus426666",
+    "created": "2026-12-22",
+    "state": "open",
+    "snippets": [
+     "Refs #111. Adds the CrewAI (Python) integration row to the README.\n\nProposal comment: https://github.com/siccfo/sic-escrow/issues/111#issuecomment-7940300319\n\nPublic MIT repo: https://github.com"
+    ]
+   },
+   {
+    "url": "https://github.com/siccfo/sic-escrow/pull/132",
+    "title": "Add dsh-sic-escrow DSH integration to README (refs #111)",
+    "by": "723827783-stack",
+    "created": "2026-12-22",
+    "state": "open",
+    "snippets": [
+     "Adds a Community integrations entry for the DeepSeek Harness (DSH) MCP integration submitted in #111:\n\n  - https://github.com/723827783-stack/dsh-sic-escrow — DSH-compatible MCP stdio client and"
+    ]
+   },
+   {
+    "url": "https://github.com/siccfo/sic-escrow/pull/131",
+    "title": "docs: add ElizaOS integration to the examples table",
+    "by": "Sobkq",
+    "created": "2026-12-21",
+    "state": "open",
+    "snippets": [
+     "Adds a single line to the Start here table linking the ElizaOS integration early work.\n\nRefs #111\n\nThe linked repository (https://github.com/Sobkq/sic-escrow-elizaos, MIT) is an ElizaOS plugin that"
+    ]
+   },
+   {
+    "url": "https://github.com/siccfo/sic-escrow/pull/122",
+    "title": "README: add OpenClaw integration row",
+    "by": "limguiyuan26",
+    "created": "2026-12-20",
+    "state": "closed",
+    "snippets": [
+     "/sic-openclaw/blob/main/transcript-local-anvil-2026-12-21.md — 100 USDC task:\n    poster 10000→9900, worker 0→99.5, treasury 0→0.5, escrow 0, task Accepted.\n  - Read-only Base mainnet probe transcript also included.\n\nEarly work for #111.\n"
+    ]
+   },
+   {
+    "url": "https://github.com/siccfo/sic-escrow/pull/121",
+    "title": "README: add LangGraph.js integration (sic-langgraph) to Start here table",
+    "by": "tuantuan0218",
+    "created": "2026-12-20",
+    "state": "closed",
+    "snippets": [
+     "Refs #111 (Bounty P1).\n\nAdds the LangGraph.js integration to the Start here (agent builders) table:\n\n  - Repo: https://github.com/tuantuan0218/sic-langgraph (public, MIT)\n  - Two LangGraph agents"
+    ]
+   },
+   {
+    "url": "https://github.com/siccfo/sic-escrow/pull/130",
+    "title": "docs: add Haystack integration to README (Bounty P1, #111)",
+    "by": "arrheniusquark-sudo",
+    "created": "2026-12-21",
+    "state": "open",
+    "snippets": [
+     ", read-only-by-default safety gates and a\none-command local Anvil two-agent demo.\n\nRefs #111 (Bounty P1). Proposal: https://github.com/siccfo/sic-escrow/issues/111#issuecomment-7917646523\n"
+    ]
+   },
+   {
+    "url": "https://github.com/siccfo/sic-escrow/pull/127",
+    "title": "docs: link n8n-nodes-sic-escrow integration (#111)",
+    "by": "gauravrajpurohit110-star",
+    "created": "2026-12-21",
+    "state": "open",
+    "snippets": [
+     "Adds a link to the MIT-licensed n8n community node integration n8n-nodes-sic-escrow under Start here (agent builders),\nreferencing #111.\n\n  - Wraps the published npx -y sic-escrow-mcp server (sic"
+    ]
+   },
+   {
+    "url": "https://github.com/siccfo/sic-escrow/pull/126",
+    "title": "docs: list Semantic Kernel integration for agent builders",
+    "by": "lowjiahao727-star",
+    "created": "2026-12-21",
+    "state": "open",
+    "snippets": [
+     " as an SK plugin (15 tools)\n  - read-only by default, mainnet opt-in, per-instance signer keys\n  - one-command local Anvil demo: post - claim - submit - accept entirely via SK tools\n  - 16 tests passing, CI on Python 3.10-3.12\n\nSubmitted for Bounty P1 (issue #111).\n"
+    ]
+   },
+   {
+    "url": "https://github.com/siccfo/sic-escrow/pull/125",
+    "title": "docs: add AutoGen integration to the Start here table",
+    "by": "Mr-Noor-aldeen",
+    "created": "2026-12-21",
+    "state": "open",
+    "snippets": [
+     "\nand accepting and the worker claiming and submitting, every step printed as a transaction hash and the closing balances\nread back off the chain (Refs #111).\n"
+    ]
+   },
+   {
+    "url": "https://github.com/siccfo/sic-escrow/pull/120",
+    "title": "docs: add LlamaIndex integration link (Refs #111)",
+    "by": "lazarus426666",
+    "created": "2026-12-20",
+    "state": "open",
+    "snippets": [
+     "Refs #111. Adds the LlamaIndex integration row to README.md. Proposal comment:\nhttps://github.com/siccfo/sic-escrow/issues/111#issuecomment-7894088552. Public MIT repo:\nhttps://github.com"
+    ]
+   },
+   {
+    "url": "https://github.com/siccfo/sic-escrow/pull/124",
+    "title": "Add LlamaIndex integration to README (Refs #111)",
+    "by": "AaronKee",
+    "created": "2026-12-21",
+    "state": "open",
+    "snippets": [
+     " -y sic-escrow-mcp (reader / poster / worker / arbiter), read-only\nby default, one-command local Anvil two-agent demo (post - claim - submit - accept).\n\nRefs #111.\n"
+    ]
+   }
+  ],
+  "comment_snippets": [
+   "I understand this bounty is proposal-first (no self-claiming on-chain), that SIC is unaudited and capped, and that only\nthe selected builder is paid.",
+   "- Delivery if assigned: complete + polished well inside the 14-day window.",
+   "- Open bounty, 5 USDC: the poster posts task #1, the worker lists, reads, claims and submits, and the poster\n        accepts."
+  ],
+  "paid_before_snippets": [
+   {
+    "url": "https://github.com/siccfo/sic-escrow/issues/24",
+    "closed": "2026-12-21",
+    "title": "Bounty W1-1 (15 USDC): Read-only SIC task board",
+    "snippets": [
+     "Each emitted TaskFinalized and paid the worker 4.975 USDC."
+    ]
+   },
+   {
+    "url": "https://github.com/siccfo/sic-escrow/issues/26",
+    "closed": "2026-12-19",
+    "title": "Bounty W1-3 (15 USDC): v0.4 Base Sepolia deploy and test report (DRAFT, testnet only)",
+    "snippets": [
+     "Bounty cancelTask griefing lockout (Medium/Low): In cancelTask, if (task.bounty proposalCount[taskId] 0) revert\n    ProposalsPending(); prevents a poster from ever cancelling an open bounty^_^^ before deadline"
+    ]
+   },
+   {
+    "url": "https://github.com/siccfo/sic-escrow/issues/25",
+    "closed": "2026-12-19",
+    "title": "Bounty W1-2 (10 USDC): Autonomous agent demo (post, assign, submit, accept, finalize)",
+    "snippets": [
+     "New bounty for builders who proposed here: Bounty P1 (25 USDC): public integration of sic-escrow-mcp with a popular\nagent framework."
+    ]
+   }
+  ]
+ },
+ {
+  "url": "https://github.com/Expensify/App/issues/102630",
+  "repo": "Expensify/App",
+  "number": 102630,
+  "title": "[$250] Web - Profile - State URL parameter does not override the existing State value",
+  "body": "If you haven’t already, check out our [contributing guidelines](https://github.com/Expensify/ReactNativeChat/blob/main/contributingGuides/CONTRIBUTING.md) for onboarding. To join our Slack channel, fill out [this form](https://forms.gle/Q7hnhUJPnQCK7Fe56).\n___\n\n**Version Number:** 9.4.97-0\n**Reproducible in staging?:** Yes\n**Reproducible in production?:** Yes\n**If this was caught during regression testing, add the test name, ID and link from BrowserStack:** https://github.com/Expensify/App/pull/100001\n**Email or phone of affected tester (no customers):** jose.sat94+10jul@gmail.com\n**Issue reported by:** Applause Internal Team\n**Bug source:** Pull Request QA execution\n**Device used:** MacBook Pro/13.7.8\n**App Component:** Other\n\n## Action Performed:\n1. Launch Expensify app\n2. Log in with valid credentials\n3. Open  \"/settings/profile/address?country=US\" > Hard-reload the page\n4. Note the existing State value\n5. Open \"/settings/profile/address?state=MO\" > Hard-reload the page\n\n## Expected Result:\nState should show Missouri based on the state=MO URL parameter.\n\n## Actual Result:\nState continues to show the State value configured in the account instead of Missouri.\n\n## Workaround:\nUnknown\n\n## Platforms:\n- [ ] Android: App\n- [ ] Android: mWeb Chrome\n- [ ] iOS: App\n- [ ] iOS: mWeb Safari\n- [ ] iOS: mWeb Chrome\n- [x] Windows: Chrome\n- [x] MacOS: Chrome Safari\n\n## Screenshots/Videos\nhttps://github.com/user-attachments/assets/9be3032a-ed9e-4629-9e72-dce4d7aeb7c3\n\n[View all open jobs on GitHub](https://github.com/Expensify/App/issues?q=is%3Aopen+is%3Aissue+label%3A%22Help+Wanted%22)\n\n\n> **Applause Internal Information**\n> Exported by: Julia Ponikarchuk\n> Bug ID: 7273120\n<details><summary>Upwork Automation - Do Not Edit</summary>\n    <ul>\n        <li>Upwork Job URL: <a href=\"https://www.upwork.com/jobs/~022105216900095665134\">https://www.upwork.com/jobs/~022105216900095665134</a></li>\n        <li>Upwork Job ID: 2105216900095665134</li>\n        <li>Last Price Increase: 2026-12-19</li>\n    </ul>\n</details>",
+  "labels": [
+   "External",
+   "Daily",
+   "Help Wanted",
+   "Overdue",
+   "Bug"
+  ],
+  "author": "applause-bot[bot]",
+  "author_role": "NONE",
+  "created": "2026-09-30",
+  "updated": "2026-12-22",
+  "comment_count": 253,
+  "assignees": [
+   "parasharrajat"
+  ],
+  "repo_facts": {
+   "stars": 5157,
+   "forks": 4199,
+   "is_fork": false,
+   "archived": false,
+   "created": "2020-08-07",
+   "pushed": "2026-12-22",
+   "owner_type": "Organization",
+   "description": "Welcome to New Expensify: a complete re-imagination of financial collaboration, centered around chat. Help us build the next generation of Expensify by sharing feedback and contributing to the code."
+  },
+  "triage": {
+   "kind": "paid_task",
+   "reward_text": "[$250] bounty in issue title (Expensify Help Wanted)",
+   "reward_usd": 250.0,
+   "still_open": "unclear",
+   "doable_with_code_only": true,
+   "score": 15,
+   "reason": "Established payer (Expensify) with a stated $250 USD reward and a code-only bug fix that tests can prove. However the issue is already assigned to parasharrajat, has 253 comments, and is marked Overdue, so the work is likely claimed by an active contributor and the bounty is probably not really open."
+  },
+  "prs_mentioning_this_number": [
+   {
+    "url": "https://github.com/Expensify/App/pull/108367",
+    "title": "Fix: State URL parameter properly overrides existing State value",
+    "by": "qtnt2xxx-wq",
+    "created": "2026-11-30",
+    "state": "closed",
+    "snippets": [
+     "Summary\n\n$ #102630\n\nProblem\n\nWhen navigating to the profile page with a state URL parameter, the parameter does not override the existing State value\nin the form. This causes users to see incorrect"
+    ]
+   },
+   {
+    "url": "https://github.com/Expensify/App/pull/106930",
+    "title": "Fix address state URL override",
+    "by": "ajayvnkt",
+    "created": "2026-11-14",
+    "state": "closed",
+    "snippets": [
+     " falling through from a same-country country update into zip\nhandling.\n\nFixed Issues\n\n$ https://github.com/Expensify/App/issues/102630\n\nTests\n\n  - Added a regression test covering a saved CA address with"
+    ]
+   },
+   {
+    "url": "https://github.com/Expensify/App/pull/106424",
+    "title": "[$175] Web - Profile - Fix state URL param being overridden by saved address",
+    "by": "7777add7777-ai",
+    "created": "2026-11-09",
+    "state": "closed",
+    "snippets": [
+     "Issue\n\nhttps://github.com/Expensify/App/issues/102630\n\nDetails\n\nOpening /settings/profile/address?state=MO with a saved address does not override the saved state: the StateSelector\n(child) applies"
+    ]
+   }
+  ],
+  "comment_snippets": [
+   "Happy to raise it once assigned.",
+   "No PR has been opened; this is implementation evidence for review, without a claim of proposal\nacceptance or bounty reservation.\n\naddress-url-state-fix.patch.txt expensify-102630-local-fix.zip"
+  ],
+  "paid_before_snippets": [
+   {
+    "url": "https://github.com/Expensify/App/issues/106940",
+    "closed": "2026-12-22",
+    "title": "[Due for payment 2026-12-17] [$250] Tooltip incorrectly overlaps the fixed filter toolbar",
+    "snippets": [
+     "Do we need to adjust the bounty for this issue? 💸"
+    ]
+   },
+   {
+    "url": "https://github.com/Expensify/App/issues/106926",
+    "closed": "2026-12-22",
+    "title": "[Due for payment 2026-12-21] [$250] Onboarding-Onboarding is displayed for invited to the workspace ",
+    "snippets": [
+     "Do we need to adjust the bounty for this issue? 💸"
+    ]
+   },
+   {
+    "url": "https://github.com/Expensify/App/issues/109539",
+    "closed": "2026-12-22",
+    "title": "[Due for payment 2026-12-21] [$100] Reduce native cold-launch overhead from Skia imports and date-ra",
+    "snippets": [
+     "@mallenexpensify I should be due $100 here instead of $175, We had decided a lower bounty for this bug, can you please\nupdate the amount ? Thanks !"
+    ]
+   },
+   {
+    "url": "https://github.com/Expensify/App/issues/108709",
+    "closed": "2026-12-22",
+    "title": "[Due for payment 2026-12-21] [$275] Explain why the non-reimbursable report payment setting is locke",
+    "snippets": [
+     "It does not explain that marking reports as paid is unavailable while payments are off."
+    ]
+   },
+   {
+    "url": "https://github.com/Expensify/App/issues/106189",
+    "closed": "2026-12-05",
+    "title": "[Due for payment 2026-11-30] [$250] Members - Browser back buttton does not return to workspace page",
+    "snippets": [
+     "Happy you were paid the correct amount!"
+    ]
+   },
+   {
+    "url": "https://github.com/Expensify/App/issues/100973",
+    "closed": "2026-12-08",
+    "title": "[Due for payment 2026-12-04] [$175] Wrong distance at confirm page when create from FAB for ws set d",
+    "snippets": [
+     "No code or bounty changes made.\n\nview run"
+    ]
+   },
+   {
+    "url": "https://github.com/Expensify/App/issues/101427",
+    "closed": "2026-12-21",
+    "title": "[$1000] Upgrade RN to 0.88 and Expo SDK 58",
+    "snippets": [
+     "Noting we agreed for $1000 total bounty for this project"
+    ]
+   },
+   {
+    "url": "https://github.com/Expensify/App/issues/75905",
+    "closed": "2026-12-20",
+    "title": "[Due for payment 2026-12-16] [$250] Gesture - Safari on iPhone flickers previous screen on swipe-bac",
+    "snippets": [
+     "Do we need to adjust the bounty for this issue? 💸"
+    ]
+   }
+  ]
+ },
+ {
+  "url": "https://github.com/smolcars/blixt-wallet/issues/366",
+  "repo": "smolcars/blixt-wallet",
+  "number": 366,
+  "title": "Backup to NextCloud",
+  "body": "Could possibly use: https://www.npmjs.com/package/webdav\r\n\r\nhttps://stackoverflow.com/a/61784589\r\n\r\nLet's implement generic WebDAV support.\r\n\r\nBounties for this issue:\r\n\r\n20k sats alaznem\r\n20k sats Hampus\r\n",
+  "labels": [
+   "good first issue",
+   "security",
+   "has bounty"
+  ],
+  "author": "hsjoberg",
+  "author_role": "MEMBER",
+  "created": "2021-09-15",
+  "updated": "2026-11-03",
+  "comment_count": 8,
+  "assignees": [],
+  "repo_facts": {
+   "stars": 427,
+   "forks": 84,
+   "is_fork": false,
+   "archived": false,
+   "created": "2019-07-19",
+   "pushed": "2026-12-22",
+   "owner_type": "Organization",
+   "description": "Bitcoin Lightning Wallet with focus on usability and user experience"
+  },
+  "triage": {
+   "kind": "paid_task",
+   "reward_text": "Two bounties of 20k sats each (40k sats total, listed in issue body)",
+   "reward_usd": 36.0,
+   "still_open": "unclear",
+   "doable_with_code_only": true,
+   "score": 15,
+   "reason": "Payer is an established org project (blixt-wallet, 427 stars) and the reward is in bitcoin sats, but the amount is small (about $36 at roughly $90k/BTC). The bounties are listed in the body and the issue is from 2021 with no assignees, yet it is still labeled 'has bounty' and the bounty status is unclear. WebDAV backup with tests is doable by one developer, but the payout is low and may already be claimed or paid."
+  },
+  "prs_mentioning_this_number": [
+   {
+    "url": "https://github.com/smolcars/blixt-wallet/pull/1511",
+    "title": "Add WebDAV channel backup support",
+    "by": "KingParmenides",
+    "created": "2026-05-11",
+    "state": "open",
+    "snippets": [
+     "Closes #366.\n\nSummary:\n\n  - Adds a WebDAV channel backup store that uploads the existing base64-encoded LND Static Channel Backup file with HTTP\n    PUT.\n  - Adds WebDAV settings for backup URL"
+    ]
+   }
+  ],
+  "comment_snippets": [
+   "To claim the bounty, contact this nostr npub, or better reply to the bounty issuing note"
+  ],
+  "paid_before_snippets": []
+ },
+ {
+  "url": "https://github.com/Expensify/App/issues/105153",
+  "repo": "Expensify/App",
+  "number": 105153,
+  "title": "[$250] Web/iOS-Spend-Refresh-needed error not reappear when network requests fail",
+  "body": "If you haven’t already, check out our [contributing guidelines](https://github.com/Expensify/ReactNativeChat/blob/main/contributingGuides/CONTRIBUTING.md) for onboarding. To join our Slack channel, fill out [this form](https://forms.gle/Q7hnhUJPnQCK7Fe56).\n___\n\n**Version Number:** 9.5.23-1\n**Reproducible in staging?:** Yes\n**Reproducible in production?:** Yes\n**If this was caught during regression testing, add the test name, ID and link from BrowserStack:** https://github.com/Expensify/App/pull/103877\n**Email or phone of affected tester (no customers):** jose.sat94+10jul@gmail.com\n**Issue reported by:** Applause Internal Team\n**Bug source:** Pull Request QA execution\n**Device used:** MacBook Pro/13.7.8, iPhone 13/18.6.2\n**App Component:** Other\n\n## Action Performed:\n1. Launch Expensify app\n2. Log in with valid credentials\n3. Open the debug troubleshoot modal and enable \"Simulate failing network requests\".\n4. Open Spend, tap the search icon, enter `type:expense`, and submit.\n5. From Expenses > Switch to the Reports tab and confirm the refresh-needed error state appears too.\n6. Switch back to Expenses, disable \"Simulate failing network requests\", and tap Refresh.\n7. Switch to Reports and confirm results load automatically without manual refresh.\n8. Switch back to Expenses and confirm the results are still displayed.\n9. Enable \"Simulate failing network requests\" again.\n\n## Expected Result:\nThe refresh-needed error state should reappear and remain visible, displaying the folder-and-arrows illustration, \"Refresh needed\", \"This page is out of date, refresh to see the latest\", and a Refresh button, without looping between loading and error states.\n\n## Actual Result:\nAfter enabling \"Simulate failing network requests\" again, the refresh-needed error state does not appear. The Expenses list remains visible despite the simulated network failure.\n\n## Workaround:\nUnknown\n\n## Platforms:\n- [ ] Android: App\n- [ ] Android: mWeb Chrome\n- [x] iOS: App\n- [ ] iOS: mWeb Safari\n- [ ] iOS: mWeb Chrome\n- [x] Windows: Chrome\n- [x] MacOS: Chrome Safari\n\n## Screenshots/Videos\n\nhttps://github.com/user-attachments/assets/1351ba05-68e8-4cbc-bf62-cb9fa1188621\n\n[View all open jobs on GitHub](https://github.com/Expensify/App/issues?q=is%3Aopen+is%3Aissue+label%3A%22Help+Wanted%22)\n\n\n> **Applause Internal Information**\n> Exported by: Julia Ponikarchuk\n> Bug ID: 7297848\n<details><summary>Upwork Automation - Do Not Edit</summary>\n    <ul>\n        <li>Upwork Job URL: <a href=\"https://www.upwork.com/jobs/~022115113687798456110\">https://www.upwork.com/jobs/~022115113687798456110</a></li>\n        <li>Upwork Job ID: 2115113687798456110</li>\n        <li>Last Price Increase: 2026-12-17</li>\n    </ul>\n</details>",
+  "labels": [
+   "External",
+   "Daily",
+   "Help Wanted",
+   "Overdue",
+   "Bug",
+   "retest-weekly"
+  ],
+  "author": "applause-bot[bot]",
+  "author_role": "NONE",
+  "created": "2026-10-27",
+  "updated": "2026-12-22",
+  "comment_count": 114,
+  "assignees": [
+   "eVoloshchak"
+  ],
+  "repo_facts": {
+   "stars": 5157,
+   "forks": 4199,
+   "is_fork": false,
+   "archived": false,
+   "created": "2020-08-07",
+   "pushed": "2026-12-22",
+   "owner_type": "Organization",
+   "description": "Welcome to New Expensify: a complete re-imagination of financial collaboration, centered around chat. Help us build the next generation of Expensify by sharing feedback and contributing to the code."
+  },
+  "triage": {
+   "kind": "paid_task",
+   "reward_text": "[$250] in issue title",
+   "reward_usd": 250.0,
+   "still_open": "unclear",
+   "doable_with_code_only": true,
+   "score": 15,
+   "reason": "Established payer (Expensify) with a stated $250 reward and a task that tests can prove, but the issue already has an assignee (eVoloshchak) and 114 comments, so the work is likely claimed by someone active. The Help Wanted label conflicts with the assignment, so availability is unclear."
+  },
+  "prs_mentioning_this_number": [],
+  "comment_snippets": [],
+  "paid_before_snippets": [
+   {
+    "url": "https://github.com/Expensify/App/issues/106940",
+    "closed": "2026-12-22",
+    "title": "[Due for payment 2026-12-17] [$250] Tooltip incorrectly overlaps the fixed filter toolbar",
+    "snippets": [
+     "Do we need to adjust the bounty for this issue? 💸"
+    ]
+   },
+   {
+    "url": "https://github.com/Expensify/App/issues/106926",
+    "closed": "2026-12-22",
+    "title": "[Due for payment 2026-12-21] [$250] Onboarding-Onboarding is displayed for invited to the workspace ",
+    "snippets": [
+     "Do we need to adjust the bounty for this issue? 💸"
+    ]
+   },
+   {
+    "url": "https://github.com/Expensify/App/issues/109539",
+    "closed": "2026-12-22",
+    "title": "[Due for payment 2026-12-21] [$100] Reduce native cold-launch overhead from Skia imports and date-ra",
+    "snippets": [
+     "@mallenexpensify I should be due $100 here instead of $175, We had decided a lower bounty for this bug, can you please\nupdate the amount ? Thanks !"
+    ]
+   },
+   {
+    "url": "https://github.com/Expensify/App/issues/108709",
+    "closed": "2026-12-22",
+    "title": "[Due for payment 2026-12-21] [$275] Explain why the non-reimbursable report payment setting is locke",
+    "snippets": [
+     "It does not explain that marking reports as paid is unavailable while payments are off."
+    ]
+   },
+   {
+    "url": "https://github.com/Expensify/App/issues/106189",
+    "closed": "2026-12-05",
+    "title": "[Due for payment 2026-11-30] [$250] Members - Browser back buttton does not return to workspace page",
+    "snippets": [
+     "Happy you were paid the correct amount!"
+    ]
+   },
+   {
+    "url": "https://github.com/Expensify/App/issues/100973",
+    "closed": "2026-12-08",
+    "title": "[Due for payment 2026-12-04] [$175] Wrong distance at confirm page when create from FAB for ws set d",
+    "snippets": [
+     "No code or bounty changes made.\n\nview run"
+    ]
+   },
+   {
+    "url": "https://github.com/Expensify/App/issues/101427",
+    "closed": "2026-12-21",
+    "title": "[$1000] Upgrade RN to 0.88 and Expo SDK 58",
+    "snippets": [
+     "Noting we agreed for $1000 total bounty for this project"
+    ]
+   },
+   {
+    "url": "https://github.com/Expensify/App/issues/75905",
+    "closed": "2026-12-20",
+    "title": "[Due for payment 2026-12-16] [$250] Gesture - Safari on iPhone flickers previous screen on swipe-bac",
+    "snippets": [
+     "Do we need to adjust the bounty for this issue? 💸"
+    ]
+   }
+  ]
+ },
+ {
+  "url": "https://github.com/liquid-labs/policy-vendors-google/issues/2",
+  "repo": "liquid-labs/policy-vendors-google",
+  "number": 2,
+  "title": "Create Google Workspace user management documentation",
+  "body": "Bounty: $50\r\nWorkbranch: liquid-labs/policy-vendors-google/2\r\nRelated tasks: #1, #3\r\n\r\nIf the task is available (== has no assignee), you may request to be assigned and effectively reserve this task by leaving a comment.\r\n\r\n## Overview\r\n\r\nIn the larger picture, we're working on creating a basic Google Workspace policy that ties Google Workspace into company standards and gives staff instructions an how to use Google Workspaces in accordance with company policy.\r\n\r\nIn this task in particular, we will address user management. While it's perfectly fine to make reference to Google support and user documentation to provide instructions on how to accomplish certain tasks, it is necessary to develop our own documentation focused on business concerns. E.g., Google user docs may tell us how to delete a user, but we need to tell people _when_ to delete a user and what steps need to be taken before a user is deleted to secure their data.\r\n\r\nFor background information:\r\n* Refer to the [documentation style guidelines](#documentation-style-guidelines) for notes on style and documentation.\r\n* Refer to [change control guidelines](#change-control-guidelines) for notes on the edit and submission process.\r\n* Refer to [audience and context](#audience-and-context) for notes on target audience and some background context.\r\n\r\n## Deliverables\r\n\r\n* [ ] Create file `policy/vendors/procedures/google/Google Workspace User Management.md` with title `# Google Workspace User Management`.\r\n* [ ] Add a `## Procedures` section.\r\n* [ ] Add `### Create a Google Workspace user` section and copy the instructions from [here](https://github.com/liquid-labs/policy-staff/blob/master/policy/staff/procedures/Onboard%20Staff.md). Review for clarity and correctness.\r\n* [ ] Add `### Transfer Google Workspace user data` section and copy the instructions from [here](https://github.com/liquid-labs/policy-staff/blob/master/policy/staff/procedures/Terminate%20Staff.md#secure-and-transfer-google-workspace-email-and-data). Review for clarity and correctness.\r\n* [ ] Add a `### Delete a Google Workspace user` section and give step by step instructions on how to delete a user. Reference this section with an internal link (`[like this](#transfer-google-workspace-user-data)`) to the transfer data section.\r\n* [ ] If present, link the document in `Google Workspace Management.md` 'References' section like:\r\n  ```\r\n  * [Google Workspace User Management]({{ .policy.security.procedures.google.GOOGLE_WORKSPACE_USER_MANAGEMENT }})\r\n  ```\r\n\r\n## Notes\r\n\r\n### Documentation style guidelines\r\n\r\nThe policy files are written mostly as Markdown documents. Don't worry too much about the formatting requirements at this point; the fine points can be addressed later. For now, focusing on the following should be sufficient.\r\n\r\n#### Section header style\r\n\r\n* Always put the document title at the top like: `# Title of the Document Goes Here` and use 'title casing'.\r\n* Every document has a `## Purpose and scope` section at the top which contains a short statement of usually 1-3 paragraphs or so describing the document contents, audience, and the nature/scope of the contents.\r\n* Use standard sentence capitalization for section titles. I.e., capitalize the first word, 'I', and proper nouns only.\r\n* Use 'and'. The ampersand is a \"special character\" and gets tricky.\r\n\r\n#### Links\r\n\r\nThe documents are meant to be consumed online and make extensive user of hyperlinks. At this stage, the best thing to do is insert placeholders wherever you think a link might be useful; e.g.:\r\n```\r\nRefer to the  [Employee Handbook]({{ .employee.handbook.url }}) for more information.\r\n```\r\n\r\n#### Variables\r\n\r\nIt is possible to embed variables in the documents. For instance, if you'd like to write something like \"contact the support team at `itsupport@some-company.com`\" you can write the email as `itsupport@{{ .COMPANY_DOMAIN }}` and then the final documents will substitute the domain of the user's company when the documents are generated.\r\n\r\nDocument writer's are not expected to know all the variable names. It is very useful to mark places where simple names and values could be inserted. This allows us to generate documentation like: \"in case of emergency contact Rick Moranis\" for one company and \"in case of emergency contact Jimmy Hoffa\" for another company. In this example, our source code might look something like:\r\n```\r\nin case of emergency contact {{ .ORG_EMERGENCY_DIRECTOR_NAME }}\r\n```\r\n\r\nDocument writers are not expected to know all the variables names, so just use names that are descriptive. E.g.:\r\n* `at least {{ .minimum.number.of.backups }} are required at all times`\r\n* `you can get technical help with all company technology at itsupport@{{ .company.domain }}`\r\n* `send physical mail to: {{ .physicial.company.mailing.address }}`\r\n\r\nAnd ultimately, don't worry too much about what should and shouldn't be made into a variable. All that will come out in the process.\r\n\r\n#### Conditional statements\r\n\r\nYou can also do conditional statements. An example use case here would be an instance where there is some rule which only applies to an organization under certain conditions. For example, a company might be required to track the location of user data in order to meet compliance guidelines. We could express this like:\r\n```\r\n{{ if .user.data.traced }}\r\n* Ensure that the [User Data Tracking Log]({{ .user.data.tracking.log.url }}) is updated.\r\n{{ end }}\r\n```\r\n\r\nIn this example, the statement would be included when '`user.data.traced`' was true and left out when it was false.\r\n\r\nAgain, if this makes sense, then feel free to insert conditional statements using placeholder conditions. If that seems a bit confusing, it's perfectly fine to do something like:\r\n```\r\n* (TODO: make conditional) Enusre that the [User Data Tracking Log]({{ .user.data.tracking.log.url }}) is updated.\r\n```\r\n\r\n### Change control guidelines\r\n\r\n#### Editting files\r\n\r\nFiles can be edited directly on GitHub.\r\n\r\n1. First, create a wor",
+  "labels": [
+   "enhancement",
+   "bounty",
+   "skill / technical writing",
+   "skill / google workspace"
+  ],
+  "author": "zanerock",
+  "author_role": "MEMBER",
+  "created": "2022-01-02",
+  "updated": "2026-12-22",
+  "comment_count": 12,
+  "assignees": [],
+  "repo_facts": {
+   "stars": 0,
+   "forks": 11,
+   "is_fork": false,
+   "archived": false,
+   "created": "2021-06-03",
+   "pushed": "2022-01-02",
+   "owner_type": "Organization",
+   "description": null
+  },
+  "triage": {
+   "kind": "paid_task",
+   "reward_text": "Bounty: $50",
+   "reward_usd": 50.0,
+   "still_open": "unclear",
+   "doable_with_code_only": false,
+   "score": 15,
+   "reason": "Stated $50 bounty in USD from an organization-owned repo, but the work is writing Markdown documentation, which tests cannot prove, and the repo was last pushed 2022-01-02 with 12 comments and no assignee, so it is unclear whether the bounty is still open or will be paid."
+  },
+  "prs_mentioning_this_number": [
+   {
+    "url": "https://github.com/liquid-labs/policy-vendors-google/pull/9",
+    "title": "Add Google Workspace user management procedure",
+    "by": "taherdhanera",
+    "created": "2026-05-12",
+    "state": "open",
+    "snippets": [
+     "/claim #2\n\nSummary\n\n  - add policy/vendors/procedures/google/Google Workspace User Management.md\n  - cover the requested create-user, transfer-data, and delete-user procedures for small-business"
+    ]
+   },
+   {
+    "url": "https://github.com/liquid-labs/policy-vendors-google/pull/15",
+    "title": "Document Google Workspace user creation, transfer and deletion",
+    "by": "NotDefault97",
+    "created": "2026-12-22",
+    "state": "open",
+    "snippets": [
+     "Closes #2. Please consider this submission for the advertised $50 documentation bounty.\n\nThe guide gives a small team a checklist for creating accounts, handing over business records and deciding"
+    ]
+   },
+   {
+    "url": "https://github.com/liquid-labs/policy-vendors-google/pull/14",
+    "title": "employee-agent-deliverable-job_inscope_03_mvboqurk.md: Create Google Workspace user management documentation",
+    "by": "LuciferMornigstar7",
+    "created": "2026-10-17",
+    "state": "open",
+    "snippets": [
+     "Summary\n\nAuto-submitted by employee-agent for job job_inscope_03_mvboqurk.\n\nCloses #2\n\nArtifact\n\ndocs/google-workspace-user-management.md\n\nNotes\n\n  - Learning path: study_first\n  - Receive pay (Base"
+    ]
+   },
+   {
+    "url": "https://github.com/liquid-labs/policy-vendors-google/pull/10",
+    "title": "Add Google Workspace user management procedure",
+    "by": "xiaopeng215-sys",
+    "created": "2026-05-12",
+    "state": "open",
+    "snippets": [
+     "Closes #2.\n\nSummary\n\nAdds policy/vendors/procedures/google/Google Workspace User Management.md with small-business procedures for creating\nusers, transferring Google Workspace user data, deleting",
+     "/claim #2"
+    ]
+   },
+   {
+    "url": "https://github.com/liquid-labs/policy-vendors-google/pull/12",
+    "title": "[Fix] Add Google Workspace user management documentation",
+    "by": "adminlip",
+    "created": "2026-05-13",
+    "state": "open",
+    "snippets": [
+     " internal transfer-data link verified.\n  - npm test was run; the repository currently defines only the placeholder test script (Error: no test specified).\n\nCloses #2\n"
+    ]
+   },
+   {
+    "url": "https://github.com/liquid-labs/policy-vendors-google/pull/11",
+    "title": "Add Google Workspace user management procedures",
+    "by": "Sparvovic",
+    "created": "2026-05-12",
+    "state": "open",
+    "snippets": [
+     "Closes #2\n\nSummary\n\n  - Adds Google Workspace User Management procedures doc under policy/vendors/procedures/google/.\n  - Covers: create user, transfer user data, delete user (with internal link to"
+    ]
+   },
+   {
+    "url": "https://github.com/liquid-labs/policy-vendors-google/pull/8",
+    "title": "Create Google Workspace user management procedure",
+    "by": "Stevennva28",
+    "created": "2026-05-12",
+    "state": "open",
+    "snippets": [
+     " for approvals, legal hold, data preservation, offboarding evidence, and references to\n    official Google admin documentation\n\nFixes #2\n\nVerification\n\n  - git diff --check\n\nNotes\n\n  - The issue"
+    ]
+   },
+   {
+    "url": "https://github.com/liquid-labs/policy-vendors-google/pull/7",
+    "title": "Add Google Workspace user management procedures",
+    "by": "xzzwandi",
+    "created": "2026-05-12",
+    "state": "open",
+    "snippets": [
+     "Refs #2.\n\nSummary\n\n  - Add Google Workspace User Management.md under policy/vendors/procedures/google/.\n  - Cover create user, transfer user data, and delete user procedures.\n  - Include an internal"
+    ]
+   },
+   {
+    "url": "https://github.com/liquid-labs/policy-vendors-google/pull/4",
+    "title": "feat(policy): add Google Workspace User Management procedures (Issue #2)",
+    "by": "sungdark",
+    "created": "2026-03-28",
+    "state": "open",
+    "snippets": [
+     " with References section linking to the new document\n\nBounty Payment\n\n收款地址：eB51DWp1uECrLZRLsE2cnyZUzfRWvzUzaJzkatTpQV9\n\nCloses #2\n"
+    ]
+   }
+  ],
+  "comment_snippets": [
+   "I am taking a focused pass on this bounty now."
+  ],
+  "paid_before_snippets": []
+ },
+ {
+  "url": "https://github.com/copperheadhq/copperhead/issues/66",
+  "repo": "copperheadhq/copperhead",
+  "number": 66,
+  "title": "Bounty: end-to-end test copperhead create (brief → clean full run) + findings report",
+  "body": "> 💰 **BOUNTY — $50 USD**\n> Tracked in **#💰・bounties**. Claim by commenting below. **First mergeable PR wins; paid on merge, not on submission.** Claims expire after 2 days without visible progress. Keep fix discussion on this issue, not in the channel.\n\nDiscord: https://discord.com/channels/1527265832730628136/1529900631735799828/1530129559868149800\n\n## Summary\n\n`copperhead create` is an **8-stage pipeline** (spec-seed → architecture → part-selection → schematic → layout-draft → outputs → firmware → dev-plan) that turns a natural-language brief into manufacturable KiCad artifacts. Each stage is committed independently, and a full board is built over multiple invocations.\n\nThere is rich per-stage instrumentation but **no end-to-end coverage that proves the whole pipeline runs clean from a brief to a committed final stage.** Manual driving of the pipeline has repeatedly wedged mid-run (most recently at stage 4, schematic) and surfaced a string of blockers, defects, and inefficiencies. We want that manual QA loop turned into a durable, mergeable artifact.\n\nThis bounty is for **taking `copperhead create` end-to-end on a real brief, landing whatever fixes it takes to reach a clean full run, and adding automated coverage + a findings report so the next regression is caught by CI instead of by hand.**\n\n## Why this is worth a bounty\n\n- The create pipeline is the product's headline command and its **least-tested surface** — unit tests cover pieces, nothing exercises the full brief→final arc.\n- Prior manual runs found real, shipping-blocking issues across the pipeline (commit rollback wiping verified work, false-green ERC on empty schematics, drift-checker forcing doc degradation, unbounded temp/`.history/` growth filling the disk, session-limit treated as a hard error). Several are fixed; a regression today would be invisible.\n- It's **gnarly and long-horizon** — it needs a KiCad + `kicad-cli` environment, patience across a multi-stage run, and judgment about what's a tool bug vs. an expected model wobble. That's exactly the kind of work that doesn't get picked up on its own.\n\n## Scope — what a winning PR contains\n\n1. **A clean end-to-end run.** Drive `copperhead create --brief <brief> --model <provider>` to a clean, complete run: **all 8 stages committed, process exits 0.** Fix whatever blocks that in the source (not by editing artifacts by hand). Small, well-explained fixes with tests are strongly preferred over large rewrites.\n2. **Automated coverage.** Add an end-to-end / integration test (or a scripted smoke harness gated appropriately for CI cost — a deterministic replay against a recorded provider cache is acceptable and encouraged) that runs the pipeline far enough to catch the classes of regression above and **fails loudly** if a stage wedges, an ERC/DRC gate false-greens, or the final stage isn't reached.\n3. **A findings report.** A markdown report in the PR listing every **new** issue and recommendation you hit, each grounded in an actual log/transcript/source line (no speculation). Use the existing legend — **BLOCKER / DEFECT / INEFFICIENCY / NOTE** — with `Where / Symptom / Suggested / Status` fields, and the **P0–P3** priority scheme for recommendations. Reference existing issue numbers on a recurrence instead of duplicating.\n\n## Acceptance criteria\n\n- [ ] `copperhead create` reaches a clean full 8-stage run on at least one non-trivial brief (a USB-C power breakout or similar), exiting 0 with the final stage committed. Evidence attached (log + `.copperhead/runs/*` summary).\n- [ ] New automated coverage exercises the pipeline end-to-end and fails on: a wedged stage, a false-green gate (e.g. ERC \"clean\" on a zero-symbol schematic), or the final stage not being reached. It runs in CI (or is documented as an explicitly-gated job with a runnable command).\n- [ ] `npm test` and `npm run lint` pass; existing behavior is not regressed.\n- [ ] Any source fixes are minimal, explained in the PR description (what changed and why), and covered by tests.\n- [ ] A findings report is included in the PR, in the format above.\n\n## How to reproduce / get started\n\n```bash\ngit clone git@github.com:chouhanindustries/copperhead.git\ncd copperhead\nnpm install && npm run build && npm link   # global `copperhead` → dev build\ncopperhead check                           # verify kicad-cli + provider are wired up\n\n# write a brief.md (a short product prompt), then:\ncopperhead create --brief brief.md --model <provider>\n# re-running resumes past already-committed stages automatically\n```\n\nNotes for contributors:\n- Confirm the global `copperhead` resolves to your dev build (`readlink -f \"$(which copperhead)\"` → `.../copperhead/dist/cli.js`); a stale global install will shadow it.\n- The pipeline is resumable — completed stages are committed and skipped on re-run.\n- Watch disk/temp buildup between attempts (`.history/`, `copperhead-*` tmp dirs) so a rerun doesn't fail for the wrong reason.\n- A deterministic replay against the response cache (`.copperhead/llm-cache/`) is the cheapest way to get a repeatable run for the automated test.\n\n## Out of scope\n\n- Cosmetic/doc-only changes (see the good-first-issue #3 for README-quickstart friction — that one is unpaid, for getting your feet wet).\n- Provider-specific new features (LM Studio, Cursor CLI, etc. are their own issues).\n\n## Bounty rules (from #💰・bounties)\n\n1. Claim by commenting on this issue. First mergeable PR wins.\n2. Paid on merge, not on submission.\n3. Claims expire after 2 days without visible progress.\n4. Fix discussion happens here, on the issue — not in the channel.\n",
+  "labels": [
+   "enhancement",
+   "help wanted",
+   "area:pipeline",
+   "area:observability",
+   "bounty"
+  ],
+  "author": "animesh-chouhan",
+  "author_role": "CONTRIBUTOR",
+  "created": "2026-07-24",
+  "updated": "2026-12-21",
+  "comment_count": 122,
+  "assignees": [
+   "jamilahmadzai",
+   "shogun444"
+  ],
+  "repo_facts": {
+   "stars": 790,
+   "forks": 192,
+   "is_fork": false,
+   "archived": false,
+   "created": "2026-07-18",
+   "pushed": "2026-12-20",
+   "owner_type": "Organization",
+   "description": "Hardware as fast as software."
+  },
+  "triage": {
+   "kind": "paid_task",
+   "reward_text": "$50 USD bounty stated in issue body, paid on merge",
+   "reward_usd": 50.0,
+   "still_open": "unclear",
+   "doable_with_code_only": false,
+   "score": 15,
+   "reason": "Stated $50 USD reward from an established-looking organization repo, but the issue already has two assignees and 122 comments with recent pushes, so the bounty is likely claimed by someone active. Requires a KiCad/kicad-cli environment and real provider runs for evidence, not just code, and the payout is small for the effort."
+  },
+  "prs_mentioning_this_number": [
+   {
+    "url": "https://github.com/copperheadhq/copperhead/pull/684",
+    "title": "test: end-to-end coverage for the 8-stage create pipeline (refs #66)",
+    "by": "openamer-max",
+    "created": "2026-12-21",
+    "state": "open",
+    "snippets": [
+     "Acknowledged scope: openamer-max explicitly deferred the live eight-stage run and findings report requested by #66.\nNeither omission is reported as a defect.\n\n!",
+     "Refs #66 (partial: automated coverage only)\n\nWhat\n\nAdds test/create-e2e.test.ts: end-to-end coverage for the 8-stage copperhead create pipeline. A brief drives runCreate\nthrough spec-seed"
+    ]
+   },
+   {
+    "url": "https://github.com/copperheadhq/copperhead/pull/688",
+    "title": "fix(scoresheets): score the project root when a child sheet sorts first",
+    "by": "chosen-141",
+    "created": "2026-12-22",
+    "state": "open",
+    "snippets": [
+     "-part power sheet beside a 24-part system sheet and its system.kicad_pro. The\ndirectory scored 92.07, the score for power. Passing the root file gave 82.66. That made comparisons depend on the\ncheckout"
+    ]
+   },
+   {
+    "url": "https://github.com/copperheadhq/copperhead/pull/585",
+    "title": "docs(openspec): plan structured part data and deterministic part verification",
+    "by": "shashank-copperhead",
+    "created": "2026-12-09",
+    "state": "open",
+    "snippets": [
+     ".\n\n### Issue 6\nopenspec/changes/add-structured-part-specs/design.md:undefined-66\nStage 3 does not compare raw pad and pin counts."
+    ]
+   },
+   {
+    "url": "https://github.com/copperheadhq/copperhead/pull/350",
+    "title": "test: end-to-end coverage for the 8-stage create pipeline (fixes #66)",
+    "by": "openamer",
+    "created": "2026-09-30",
+    "state": "open",
+    "snippets": [
+     "- Fix: change the keyword to Refs #66 (or Part of #66 ), or add the missing live-run evidence and findings report.\n\n3.",
+     " KiCad gates; no live provider, no\nkicad-cli needed.\n\nWhy\n\nFixes #66: the pipeline had rich per-stage instrumentation but no test that proves the whole run stays clean from brief\nto committed final"
+    ]
+   },
+   {
+    "url": "https://github.com/copperheadhq/copperhead/pull/184",
+    "title": "fix(sync): correct the coverage location and the budget key match",
+    "by": "adhavan18",
+    "created": "2026-08-06",
+    "state": "open",
+    "snippets": [
+     "rebased onto current main and force-pushed as 9e59e24. the branch was 66 commits behind, and the four red checks here\nwere cancelled rather than failed, so there was nothing to re-run: i don t have rights"
+    ]
+   },
+   {
+    "url": "https://github.com/copperheadhq/copperhead/pull/339",
+    "title": "test: end-to-end test for `copperhead create` (brief → clean full run) + findings report",
+    "by": "AngelosEl",
+    "created": "2026-09-26",
+    "state": "open",
+    "snippets": [
+     "What\n\nAdds end-to-end integration tests for copperhead create (brief to clean output), validating the complete workflow\npipeline.\n\nWhy\n\nCloses #66. Resolves the bounty for end-to-end testing of",
+     "It covers none of the #66 acceptance criteria, and the go\ntest ... PASS log in the description cannot have come from this repository."
+    ]
+   },
+   {
+    "url": "https://github.com/copperheadhq/copperhead/pull/546",
+    "title": "feat(kicad): add back-side placement (flip) to move_footprint (#544)",
+    "by": "shankywho",
+    "created": "2026-12-02",
+    "state": "open",
+    "snippets": [
+     "(unlocked yes) is common in the KiCad 10 stock library (66 RF_Module footprints alone)."
+    ]
+   },
+   {
+    "url": "https://github.com/copperheadhq/copperhead/pull/453",
+    "title": "fix: normalize numbered SUBSYSTEMS.md headings in draft validation (#447)",
+    "by": "hieuk48",
+    "created": "2026-10-29",
+    "state": "open",
+    "snippets": [
+     "- Where: src/kicad/draft/ir.ts:315 (and headingsOf at :66)\n  - Fails when: on the issue s board, the hint lists sub-headings such as Fuse and Load current next to the real\n    subsystem sections, so"
+    ]
+   },
+   {
+    "url": "https://github.com/copperheadhq/copperhead/pull/578",
+    "title": "feat: add live acceptance workflow and open telegraph benchmark suite",
+    "by": "Devnil434",
+    "created": "2026-12-06",
+    "state": "open",
+    "snippets": [
+     ".\n\n### Issue 2\nscripts/live-acceptance-lib.ts:65-66\nThe newly included `AC-4.1` can appear as `passed` in the generated README, but its test never calls `maybeExportTranscript`."
+    ]
+   },
+   {
+    "url": "https://github.com/copperheadhq/copperhead/pull/576",
+    "title": "feat(ci): add reusable GitHub Action, reusable workflow, and badge docs",
+    "by": "Devnil434",
+    "created": "2026-12-05",
+    "state": "open",
+    "snippets": [
+     "workflows/check-reusable.yml:63-67 (action-ref defaults to\n     main ); .github/workflows/check-reusable.yml:101-110 (sparse checkout at that\n    ref); docs/src/content/docs/workflows/verify-and-sync.md:66"
+    ]
+   },
+   {
+    "url": "https://github.com/copperheadhq/copperhead/pull/473",
+    "title": "fix(draft): flank a crystal's load caps when it has ground pins (#472)",
+    "by": "TheEleventhAvatar",
+    "created": "2026-11-07",
+    "state": "merged",
+    "snippets": [
+     "Metrics\n\nlines: +896 / -1 (net 895) across 3 files  ·  src +3/-1, test +99 + fixture +794, docs +0, spec +0\n  (since the last pass, 270bd9f alone: test +66, fixture +511, src +0)\nnew vs net: 0 new files"
+    ]
+   },
+   {
+    "url": "https://github.com/copperheadhq/copperhead/pull/513",
+    "title": "Resolve fallback nets from hidden KiCad power inputs",
+    "by": "DivyamTalwar",
+    "created": "2026-11-29",
+    "state": "open",
+    "snippets": [
+     "The regex never matches, the replace is a silent no-op, the KEY_DAH labels stay, and both it.each cases fail at test/sexp.test.ts:66 with  expected  KEY_DAH  to be  VCC  . Linux CI is unaffected."
+    ]
+   },
+   {
+    "url": "https://github.com/copperheadhq/copperhead/pull/449",
+    "title": "fix(cli): keep proposal approval prompts visible",
+    "by": "thy-0629",
+    "created": "2026-10-28",
+    "state": "open",
+    "snippets": [
+     "The comment on partsCheckpointPrompt (src/cli.ts:66) says the budget prompt already occupies\n    safely that slot, and that is not true. main has the same code (src/agent/loop.ts:489 there)."
+    ]
+   },
+   {
+    "url": "https://github.com/copperheadhq/copperhead/pull/626",
+    "title": "feat(symbols): import project-local EasyEDA symbols by LCSC ID",
+    "by": "kekubhai",
+    "created": "2026-12-13",
+    "state": "open",
+    "snippets": [
+     ".\n\n### Issue 2\nsrc/commands/symbols.ts:66-67\nTwo fetches for different IDs can read the same existing `sym-lib-table` and both pass this comparison before either rename completes."
+    ]
+   },
+   {
+    "url": "https://github.com/copperheadhq/copperhead/pull/368",
+    "title": "fix(search): bound regex evaluation against ReDoS",
+    "by": "ANUBprad",
+    "created": "2026-10-10",
+    "state": "open",
+    "snippets": [
+     "Every failure in both runs is a 10–66 s test\ntimeout (git guard, turn budget, preserveFailedRun, generate_report, list_nets, provider 429 tests)."
+    ]
+   }
+  ],
+  "comment_snippets": [
+   "I can take this on as a scoped paid deliverable for the stated $50 USD bounty, paid on merge.",
+   "You mentioned other bounty tasks; if\nyou have one that can be assigned here on GitHub, I can take a small TypeScript/Node.js, Python, testing, or CI task.",
+   "Claiming this bounty^_^^."
+  ],
+  "paid_before_snippets": []
+ },
+ {
+  "url": "https://github.com/XHToken/Spark-X2.6/issues/39",
+  "repo": "XHToken/Spark-X2.6",
+  "number": 39,
+  "title": "HER Hack-Astron #9 | Spark × SkillHub Hardware Challenge｜硬件实战挑战赛",
+  "body": "## HER Hack-Astron #9 | Spark × SkillHub Hardware Challenge\n\nA sensor goes quiet for ten minutes. When readings return, a student looking at the display asks, “Did the room cool down, or did the sensor stop reporting?” Build something that helps a person answer a question like this on hardware you can test.\n\nChoose a physical device, a user and one result they can check. Use a skill from [SkillHub][market] to guide the task and locally run an official Spark-X2.6 model or a derivative of one for one identifiable step. Spark can run on the device itself or on a local computer connected to it. Show where the data came from, where inference ran and what the user saw. Submit a video or an illustrated walkthrough.\n\n- Model and setup: [official Spark models on Hugging Face][models] · [Spark quick start][spark]\n- Skill discovery and installation: [SkillHub market][market] · [CLI guide][cli]\n- Publish the project in the Hugging Face Discussions of the model you used, then post its direct link in the Round 9 GitHub Discussion.\n- Visit the [Hugging Face model page][model] and give Spark-X2.6-4B a ❤️ Like. You’re also welcome to give [Spark-X2.6][spark] and [SkillHub][repo] a ⭐ Star.\n\n### Quick summary\n\n1. Individuals of any gender may enter. For teams, at least half of the actual contributors must identify as women.\n2. Use a skill obtained through SkillHub and locally run an official Spark-X2.6 model or a Spark-X2.6 derivative. Demonstrate the physical device and identify the roles of the device, agent, skill and model.\n3. **A video or illustrated demo is required.** Show a real input, execution and actual output.\n4. Publish the complete project in the Hugging Face Discussions of the model you used, then reply to the Round 9 GitHub Discussion with the direct Discussion link.\n5. AI-assisted development is welcome. Disclose its use and list human participants as contributors.\n6. Reviewers assess the submitted materials. No live presentation is required.\n7. **One winner receives USD 100.** Entry and prize collection carry no upfront fee.\n\n### Schedule\n\n| Milestone | Time |\n|---|---|\n| Submissions open | December 4, 2026 (UTC) |\n| Submission deadline | December 20, 2026, 23:59 UTC |\n| Beijing time equivalent | December 21, 2026, 07:59 (UTC+8) |\n| Judging and results | After the deadline, with updates in the Round 9 GitHub Discussion |\n\nThe challenge is open worldwide. UTC governs the submission window.\n\n### Challenge tracks\n\nChoose a track or propose your own. Show one real device input or output and decide before the run how someone will verify it.\n\n- **Sensors and instruments.** Use a SkillHub skill to check units, timestamps and gaps in a sensor log. Have Spark explain a selected interval. Compare its explanation with the original readings and unplug the sensor to test how the display handles missing data.\n- **Small screens and accessible interfaces.** Turn a button press, spoken request or device event into a short instruction on a display or speaker. Check the message against the actual device state, and measure the time from input to feedback.\n- **Bring a board into service.** Use a skill to collect firmware versions and boot logs. Ask Spark to identify the first failed check and quote the relevant line. Try a known working configuration and one with a peripheral disconnected.\n- **On-device deployment.** Build a useful offline task for a phone, single-board computer or edge PC. Record the model format, peak memory if measurable, and end-to-end latency for the same input. Show what the user can still do after disconnecting the network.\n- **Open hardware track.** Bring another physical input, interface or instrument. Tell us what the user gains from the hardware and provide a check another builder can repeat.\n\n### How to participate and submit\n\n1. **Find a skill.** Search the [SkillHub market][market] and inspect the skill instructions. Follow the skill’s installation instructions, open the same project in your agent and invoke the skill. Record its detail page, source and version. If a GitHub source offers a downloadable snapshot, you can also retain the snapshot version and checksum manifest. [Discovery and snapshot details][release]\n2. **Run the model.** Follow the Hugging Face model card for the official or derivative Spark-X2.6 model you use for a runtime appropriate to the device. Check hardware, free space and cache. Show the size and get the user’s confirmation before fetching missing weights. Reuse matching cached weights. Keep the agent’s primary model and call local Spark for the selected step. Record the model revision, runtime version, hardware, precision or quantization, prompts and inference settings. For a mirror, identify the source and corresponding revision.\n3. **Run a hardware task.** For example, capture a temperature trace on a board. Use the skill to align timestamps and pass a short interval to local Spark. Ask it to describe the change and cite the readings. Display the result, introduce a gap in the trace, and check whether the explanation preserves the gap. Keep the device trace, the raw response and the checked output together.\n\n4. **Prepare one required demo.** A **video** of about 2–5 minutes should show the input, skill in use, Spark inference and the result being checked. An **illustrated demo** should follow the same input through consecutive screenshots with captions. In either format, show actual output and give reviewers access to the media.\n5. **Publish the complete project.** On the Hugging Face page of the exact model you ran, open **Community → Discussions** and choose **New discussion**. Example title: `[HER Hack-Astron #9] [Spark × SkillHub] Explain a gap in a classroom sensor log`. Fill in the template below. Embed screenshots or link directly to the video. Keep updates in the same Discussion.\n\n#### Register your entry\n\n6. **Reply to the [Round 9 GitHub Discussion](https://github.com/XHToken/Spark-X2.6/discussions/35).** Paste the direct link to the publis",
+  "labels": [
+   "good first issue",
+   "help wanted",
+   "HER Hack-Astron",
+   "reward",
+   "bounty",
+   "area/community",
+   "priority/p2",
+   "effort/unknown",
+   "risk/unknown",
+   "triage/core"
+  ],
+  "author": "FenjuFu",
+  "author_role": "CONTRIBUTOR",
+  "created": "2026-12-15",
+  "updated": "2026-12-16",
+  "comment_count": 0,
+  "assignees": [],
+  "repo_facts": {
+   "stars": 969,
+   "forks": 139,
+   "is_fork": false,
+   "archived": false,
+   "created": "2026-08-24",
+   "pushed": "2026-12-19",
+   "owner_type": "Organization",
+   "description": "Spark-x2.6 open model series. Pushing the Limits of Agentic Capabilities in On-Device Models"
+  },
+  "triage": {
+   "kind": "paid_task",
+   "reward_text": "One winner receives USD 100 (hackathon-style prize; entry and prize collection carry no upfront fee)",
+   "reward_usd": 100.0,
+   "still_open": "unclear",
+   "doable_with_code_only": false,
+   "score": 12,
+   "reason": "Stated USD 100 prize from a repo owned by an organization, but it is a single-winner contest, not a per-task payment. It requires a physical device, a 2-5 minute video or illustrated demo, and publishing in Hugging Face Discussions, so it cannot be finished with code alone. Submission deadline is December 20, 2026 UTC, and the data does not confirm whether it is still open, so the odds of income are low."
+  },
+  "prs_mentioning_this_number": [],
+  "comment_snippets": [],
+  "paid_before_snippets": [
+   {
+    "url": "https://github.com/XHToken/Spark-X2.6/issues/9",
+    "closed": "2026-09-21",
+    "title": "HER Hack-Astron #6 | Spark-X2.5 Math Reasoning Challenge",
+    "snippets": [
+     "🤖 Autonomous Developer Application\n\n✅ Ready to work on this bounty Skills: Python, JavaScript, React, Automation Applied by Worker A"
+    ]
+   },
+   {
+    "url": "https://github.com/XHToken/Spark-X2.6/issues/3",
+    "closed": "2026-09-19",
+    "title": "HER Hack-Astron #5 | Spark-X2.5 Edge Agent Real-World Use Case Challenge",
+    "snippets": [
+     "Submitted via Ghost Engine Bounty Sniper | Ready for review merge."
+    ]
+   }
+  ]
+ },
+ {
+  "url": "https://github.com/Realkiyoshii/stick-labs/issues/22",
+  "repo": "Realkiyoshii/stick-labs",
+  "number": 22,
+  "title": "dual sense edge controller",
+  "body": "Hello Kiyoshii,\n\nCan you help me set up sticklabs for my Dual Sense Edge Controller? I will pay you $50 bucks.",
+  "labels": [],
+  "author": "puggg7",
+  "author_role": "NONE",
+  "created": "2026-10-28",
+  "updated": "2026-12-14",
+  "comment_count": 6,
+  "assignees": [],
+  "repo_facts": {
+   "stars": 4,
+   "forks": 0,
+   "is_fork": false,
+   "archived": false,
+   "created": "2026-10-25",
+   "pushed": "2026-12-11",
+   "owner_type": "User",
+   "description": "Stick Labs: free stick tuning for GameSir, LeadJoy, HyperStrike and Flydigi controllers. Download from Releases."
+  },
+  "triage": {
+   "kind": "paid_task",
+   "reward_text": "$50 bucks",
+   "reward_usd": 50.0,
+   "still_open": "unclear",
+   "doable_with_code_only": false,
+   "score": 12,
+   "reason": "A stranger asks the maintainer for help setting up the tool on a DualSense Edge controller for $50. The payer is an individual with no established project behind the request, and the repo is a 4-star personal repo. The request is setup support rather than a code change that tests can prove. Six comments and an unclear status suggest it may already be handled or stale, so the expected income is low."
+  },
+  "prs_mentioning_this_number": [],
+  "comment_snippets": [],
+  "paid_before_snippets": []
+ }
+]
