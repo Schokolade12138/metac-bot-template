@@ -1,0 +1,43 @@
+name: Source check
+
+# Separate from the forecasting bot. Runs only on pushes to this branch.
+# Each push sets the stage and this run's hard spending cap in run.env.
+on:
+  push:
+    branches: [source-check]
+
+concurrency:
+  group: source-check
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -q "anthropic==1.17.0" pydantic pypdf beautifulsoup4 requests openpyxl
+      - run: cat run.env >> "$GITHUB_ENV"
+      - name: Fetch sources
+        run: python facts.py fetch
+      - name: Extract and challenge
+        if: env.STAGE != 'fetch'
+        run: python facts.py "$STAGE"
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      - if: always()
+        run: python emit.py 0
+      - if: always()
+        run: python emit.py 1
+      - if: always()
+        run: python emit.py 2
+      - if: always()
+        run: python emit.py 3
+      - if: always()
+        run: python emit.py 4
