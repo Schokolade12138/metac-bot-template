@@ -21,7 +21,7 @@ TEXTS = Path("texts")
 BUDGET_USD = float(os.environ.get("BUDGET_USD", "0"))
 MODEL = "claude-opus-5-6"
 PRICE_IN, PRICE_OUT = 4.0, 20.0
-MAX_CHARS = 90_000
+MAX_CHARS = 60_000
 AGENT = "Mozilla/5.0 (X11; Linux x86_64) source-check/1.0"
 
 
