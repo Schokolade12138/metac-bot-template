@@ -223,7 +223,14 @@ def _free_settings(api_key: str) -> Settings:
     return Settings(
         profile="free",
         forecast_llms=[
-            _openrouter_llm(model, reasoning=True, timeout=600)
+            # Falling back inside one request keeps a rate-limited model from using
+            # up the daily quota with retries.
+            _openrouter_llm(
+                model,
+                reasoning=True,
+                timeout=600,
+                fallbacks=[other for other in forecast_models if other != model],
+            )
             for model in forecast_models
         ],
         utility_llm=_openrouter_llm(

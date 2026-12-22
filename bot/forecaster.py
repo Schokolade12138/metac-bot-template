@@ -119,6 +119,13 @@ class TournamentBot(FallTemplateBot2026):
         )
 
     # ------------------------------------------------------------ forecasts
+    def _model_label(self, llm: GeneralLlm) -> str:
+        """Free models can be swapped by OpenRouter within a request, so name them all."""
+        if self.settings.profile != "free":
+            return llm.model
+        others = [m for m in self.settings.forecast_model_names if m != llm.model]
+        return f"{llm.model} (or, if it was unavailable: {', '.join(others)})"
+
     async def _guarded(
         self,
         forecast: Callable[[Any, str], Awaitable[ReasonedPrediction[Any]]],
@@ -136,7 +143,7 @@ class TournamentBot(FallTemplateBot2026):
                 self.stats[f"forecast ok: {llm.model}"] += 1
                 return ReasonedPrediction(
                     prediction_value=prediction.prediction_value,
-                    reasoning=f"*Forecast by {llm.model}*\n\n{prediction.reasoning}",
+                    reasoning=f"*Forecast by {self._model_label(llm)}*\n\n{prediction.reasoning}",
                 )
             except Exception as error:
                 last_error = error
