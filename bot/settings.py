@@ -75,6 +75,10 @@ FREE_MIN_REQUESTS_PER_QUESTION = 3
 FREE_RESEARCH_CHAR_BUDGET = 20_000
 PAID_RESEARCH_CHAR_BUDGET = 40_000
 
+# While False, tournament mode only lists the open questions: nothing is submitted
+# and no forecast is paid for. The test area is not affected.
+TOURNAMENT_SUBMISSIONS = False
+
 # Which profile runs when BOT_PROFILE is not set.
 ACTIVE_PROFILE = "auto"
 

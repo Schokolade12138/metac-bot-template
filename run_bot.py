@@ -32,7 +32,12 @@ from forecasting_tools import ForecastReport, MetaculusClient, MetaculusQuestion
 from bot.claude_llm import SPENT
 from bot.forecaster import TournamentBot
 from bot.free_research import SOURCE_STATS
-from bot.settings import Settings, free_predictions_for, resolve_settings
+from bot.settings import (
+    TOURNAMENT_SUBMISSIONS,
+    Settings,
+    free_predictions_for,
+    resolve_settings,
+)
 
 logger = logging.getLogger("run_bot")
 
@@ -166,7 +171,10 @@ def run(args: argparse.Namespace) -> int:
     client = MetaculusClient()
     questions = load_questions(args.mode, client, args.limit)
 
-    listing_only = settings is None or settings.skip_reason is not None
+    paused = args.mode == "tournament" and not TOURNAMENT_SUBMISSIONS
+    if paused:
+        notes.append("Tournament submissions are paused: questions are listed only.")
+    listing_only = settings is None or settings.skip_reason is not None or paused
     if settings is not None and settings.profile == "free":
         notes.append(f"Free model requests left today: {settings.free_requests_remaining}")
         if not os.getenv("BOT_PREDICTIONS"):
