@@ -4,9 +4,8 @@ Entry point for the tournament bot.
     uv run python run_bot.py --mode tournament       # seasonal tournament + MiniBench
     uv run python run_bot.py --mode test_questions   # bot-testing-area smoke test
 
-The free profile never forecasts in the prize tournaments: in tournament mode it
-only lists the open questions, so the schedule can be watched without publishing
-forecasts from weak models. Tournament forecasting starts with the paid profile.
+Both profiles forecast in the prize tournaments. On the free profile the daily
+quota of free model requests decides how many forecasts each question gets.
 
 Runs must not fail the workflow (GitHub emails the repository owner on every
 failure): a question that errors is picked up again by the next scheduled run,
@@ -32,7 +31,7 @@ from forecasting_tools import ForecastReport, MetaculusClient, MetaculusQuestion
 
 from bot.forecaster import TournamentBot
 from bot.free_research import SOURCE_STATS
-from bot.settings import Settings, resolve_settings
+from bot.settings import Settings, free_predictions_for, resolve_settings
 
 logger = logging.getLogger("run_bot")
 
@@ -68,6 +67,8 @@ def load_questions(
         except Exception as error:
             logger.warning(f"Could not load {tournament}: {type(error).__name__}: {error}")
     new_questions = [q for q in questions if not q.already_forecasted]
+    # Closing soonest first, in case the quota or the time runs out.
+    new_questions.sort(key=lambda q: q.close_time.timestamp() if q.close_time else float("inf"))
     logger.info(f"{len(questions)} open questions, {len(new_questions)} not yet forecast")
     return new_questions[:limit] if limit else new_questions
 
@@ -163,13 +164,13 @@ def run(args: argparse.Namespace) -> int:
     client = MetaculusClient()
     questions = load_questions(args.mode, client, args.limit)
 
-    listing_only = (
-        settings is None
-        or settings.skip_reason is not None
-        or (args.mode == "tournament" and settings.profile == "free")
-    )
-    if settings is not None and settings.profile == "free" and args.mode == "tournament":
-        notes.append("Free profile: tournament questions are listed, not forecast.")
+    listing_only = settings is None or settings.skip_reason is not None
+    if settings is not None and settings.profile == "free":
+        notes.append(f"Free model requests left today: {settings.free_requests_remaining}")
+        if not os.getenv("BOT_PREDICTIONS"):
+            settings.predictions_per_question = free_predictions_for(
+                settings.free_requests_remaining, len(questions)
+            )
     if listing_only or not questions:
         write_summary(args.mode, settings, questions, [], notes)
         return 1 if args.strict else 0

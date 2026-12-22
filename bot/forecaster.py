@@ -77,6 +77,9 @@ class TournamentBot(FallTemplateBot2026):
 
     # ------------------------------------------------------------ research
     async def run_research(self, question: MetaculusQuestion) -> str:
+        if self.settings.question_concurrency == 1:
+            # Questions run one at a time: start each on the strongest model.
+            self._forecast_cycle = itertools.cycle(self.settings.forecast_llms)
         sources: list[tuple[str, Awaitable[str]]] = []
         if self.settings.search_llm is not None:
             sources.append(("Web search summary", self._web_search(question)))

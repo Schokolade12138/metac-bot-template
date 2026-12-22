@@ -4,8 +4,8 @@ What the bot runs with: models, number of forecasts per question and budget limi
 Two profiles exist, both through the OPENROUTER_API_KEY secret:
 - "paid": donated tournament credits. Several mid-priced reasoning models from
   different labs each forecast the question and the median is submitted.
-- "free": OpenRouter's zero-cost ":free" models. Small daily quotas and weaker
-  models, used to prove the pipeline end to end without spending anything.
+- "free": OpenRouter's zero-cost ":free" models, with a small daily request quota
+  that decides how many forecasts each question gets.
 
 ACTIVE_PROFILE decides which one runs. Change the constants in this file (or set
 the matching environment variable) to change what runs. Nothing else in the bot
@@ -42,9 +42,9 @@ MIN_CREDIT_USD = 0.5  # below this: do not forecast at all
 
 # ---------------------------------------------------------------- free profile
 FREE_FORECAST_MODELS = [
+    "openrouter/z-ai/glm-5.3:free",  # strongest first: always makes the first forecast
     "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
-    "openrouter/baidu/ernie-5.5-flash-preview:free",
-    "openrouter/inclusionai/ling-3.2-flash:free",
+    "openrouter/prime-intellect/intellect-4:free",
 ]
 # Free endpoints get rate-limited upstream without warning, so the utility model
 # (parsing, search queries) has fallbacks that OpenRouter tries in order.
@@ -56,6 +56,8 @@ FREE_UTILITY_FALLBACKS = [
 FREE_FORECAST_ATTEMPTS = 3
 PAID_FORECAST_ATTEMPTS = 2
 FREE_PREDICTIONS_PER_QUESTION = 3
+# Requests one question needs with a single forecast: search queries, forecast, parsing.
+FREE_MIN_REQUESTS_PER_QUESTION = 3
 FREE_RESEARCH_CHAR_BUDGET = 20_000
 PAID_RESEARCH_CHAR_BUDGET = 40_000
 
@@ -91,6 +93,7 @@ class Settings:
     credits_remaining_usd: float | None = None
     notes: list[str] = field(default_factory=list)
     skip_reason: str | None = None
+    free_requests_remaining: int | None = None  # free profile: left today (UTC)
 
     @property
     def forecast_model_names(self) -> list[str]:
@@ -114,6 +117,35 @@ def _openrouter_llm(
     else:
         kwargs["temperature"] = 0.2
     return GeneralLlm(model=model, **kwargs)
+
+
+def fetch_free_requests_remaining(api_key: str) -> int | None:
+    """Free-model requests left today, or None when the lookup failed."""
+    try:
+        response = httpx.get(
+            "https://openrouter.ai/api/v1/key",
+            headers={"Authorization": f"Bearer {api_key}"},
+            timeout=20,
+        )
+        response.raise_for_status()
+        quota = response.json().get("data", {}).get("free_model_daily_requests") or {}
+        return max(0, int(quota["limit"]) - int(quota["used"]))
+    except Exception as error:  # the quota check must never stop a forecast run
+        logger.warning(f"Could not read the free quota: {type(error).__name__}")
+        return None
+
+
+def free_predictions_for(remaining: int | None, question_count: int) -> int:
+    """Forecasts per question that leave quota for questions opening later today.
+
+    Covering every question matters more than a second opinion on one of them.
+    """
+    if remaining is None or question_count < 1:
+        return 1
+    per_question = remaining / question_count
+    if per_question >= 40:
+        return 3
+    return 2 if per_question >= 25 else 1
 
 
 def fetch_openrouter_credits(api_key: str) -> float | None:
@@ -143,7 +175,7 @@ def resolve_settings() -> Settings:
     if profile == "paid":
         return _paid_settings(api_key)
     if profile == "free":
-        return _free_settings()
+        return _free_settings(api_key)
     raise SystemExit(f"Unknown BOT_PROFILE: {profile}")
 
 
@@ -185,12 +217,13 @@ def _paid_settings(api_key: str) -> Settings:
     )
 
 
-def _free_settings() -> Settings:
+def _free_settings(api_key: str) -> Settings:
+    remaining = fetch_free_requests_remaining(api_key)
     forecast_models = _env_list("BOT_FORECAST_MODELS", FREE_FORECAST_MODELS)
     return Settings(
         profile="free",
         forecast_llms=[
-            _openrouter_llm(model, reasoning=False, timeout=240)
+            _openrouter_llm(model, reasoning=True, timeout=600)
             for model in forecast_models
         ],
         utility_llm=_openrouter_llm(
@@ -206,4 +239,10 @@ def _free_settings() -> Settings:
         research_char_budget=FREE_RESEARCH_CHAR_BUDGET,
         question_concurrency=1,
         forecast_attempts=FREE_FORECAST_ATTEMPTS,
+        free_requests_remaining=remaining,
+        skip_reason=(
+            f"Only {remaining} free model requests left today."
+            if remaining is not None and remaining < FREE_MIN_REQUESTS_PER_QUESTION
+            else None
+        ),
     )

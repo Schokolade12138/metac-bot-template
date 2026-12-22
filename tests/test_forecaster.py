@@ -19,18 +19,29 @@ class FakeQuestion:
 
 
 def make_bot() -> TournamentBot:
-    with mock.patch.dict(os.environ, {"BOT_PROFILE": "free"}):
+    with mock.patch.dict(os.environ, {"BOT_PROFILE": "free"}), mock.patch.object(settings_module, "fetch_free_requests_remaining", return_value=50):
         return TournamentBot(settings_module.resolve_settings())
 
 
 class SettingsTest(unittest.TestCase):
     def test_free_profile_uses_only_free_models(self):
-        with mock.patch.dict(os.environ, {"BOT_PROFILE": "free"}):
+        with mock.patch.dict(os.environ, {"BOT_PROFILE": "free"}), mock.patch.object(settings_module, "fetch_free_requests_remaining", return_value=50):
             settings = settings_module.resolve_settings()
         self.assertEqual(settings.profile, "free")
         self.assertTrue(all(name.endswith(":free") for name in settings.forecast_model_names))
         self.assertTrue(settings.utility_llm.model.endswith(":free"))
         self.assertIsNone(settings.search_llm)
+
+    def test_free_profile_stops_when_the_daily_quota_is_used_up(self):
+        with mock.patch.dict(os.environ, {"BOT_PROFILE": "free"}), mock.patch.object(settings_module, "fetch_free_requests_remaining", return_value=2):
+            self.assertIsNotNone(settings_module.resolve_settings().skip_reason)
+
+    def test_free_quota_is_spread_over_the_open_questions(self):
+        spread = settings_module.free_predictions_for
+        self.assertEqual(spread(50, 1), 3)
+        self.assertEqual(spread(50, 2), 2)
+        self.assertEqual(spread(50, 6), 1)
+        self.assertEqual(spread(None, 1), 1)
 
     def test_paid_profile_downgrades_and_stops_with_credits(self):
         env = {"BOT_PROFILE": "paid"}

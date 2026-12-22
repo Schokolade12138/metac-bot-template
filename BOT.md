@@ -28,14 +28,17 @@ Everything that decides what runs is in `bot/settings.py`: the model lists, the
 number of forecasts per question, and the credit thresholds. `ACTIVE_PROFILE`
 selects between:
 
-- `free`: OpenRouter's zero-cost models. Used for the smoke test only. In
-  tournament mode this profile lists the open questions and forecasts nothing.
+- `free`: OpenRouter's zero-cost models. The daily quota of free requests decides
+  whether a question gets one, two or three forecasts.
 - `paid`: donated tournament credits. Below $8 of remaining credits the bot
   switches to cheap models; below $0.50 it stops forecasting.
 
 ## Workflows
 
-- `forecast.yaml`: the scheduled run (`run_bot.py --mode tournament`).
+- `forecast.yaml`: the scheduled run (`run_bot.py --mode tournament`). GitHub drops
+  most cron firings, so each run also starts the next one after a pause. The pause
+  is the wait timer of the `forecast-timer` environment (Settings > Environments,
+  30 minutes) and uses no runner. Without that timer only cron starts runs.
 - `smoke_test.yaml`: manual; unit tests, then real forecasts on a few questions
   of the bot-testing-area tournament.
 - `check_setup.yaml`: manual; checks the secrets without printing them.
