@@ -179,6 +179,19 @@ period), `limit_zh` (what it must not be used to say), `misread_zh` (the common 
 this fact refutes or invites). Use only the supplied material."""
 
 
+def context() -> None:
+    """Print the source text around the phrases in context.json, for a manual check. No model."""
+    found = {}
+    for source, phrases in json.loads(Path("context.json").read_text()).items():
+        path = TEXTS / f"{source}.txt"
+        text = path.read_text() if path.exists() else ""
+        for phrase in phrases:
+            words = r"\s+".join(re.escape(word) for word in phrase.split())
+            found[f"{source}: {phrase}"] = [
+                text[max(0, m.start() - 500):m.end() + 700] for m in list(re.finditer(words, text))[:3]]
+    (OUT / "context.json").write_text(json.dumps(found, ensure_ascii=False, indent=1))
+
+
 def schemas():
     from pydantic import BaseModel
 
@@ -250,4 +263,4 @@ def run() -> None:
 
 
 if __name__ == "__main__":
-    {"fetch": fetch, "run": run}[sys.argv[1]]()
+    {"fetch": fetch, "run": run, "context": context}[sys.argv[1]]()
