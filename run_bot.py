@@ -29,6 +29,7 @@ silence_noisy_dependencies()
 
 from forecasting_tools import ForecastReport, MetaculusClient, MetaculusQuestion
 
+from bot.claude_llm import SPENT
 from bot.forecaster import TournamentBot
 from bot.free_research import SOURCE_STATS
 from bot.settings import Settings, free_predictions_for, resolve_settings
@@ -133,6 +134,7 @@ def write_summary(
         f"- FAILED: {question.page_url}: {type(error).__name__}: {str(error)[:300]}"
         for question, error in failed
     ]
+    lines += [f"- COST: {model}: about ${usd:.2f}" for model, usd in sorted(SPENT.items())]
     for label, count in sorted({**(stats or {}), **SOURCE_STATS}.items()):
         lines.append(f"- STAT x{count}: {label}")
     summary = "\n".join(lines)

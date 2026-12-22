@@ -32,6 +32,17 @@ class SettingsTest(unittest.TestCase):
         self.assertTrue(settings.utility_llm.model.endswith(":free"))
         self.assertIsNone(settings.search_llm)
 
+    def test_auto_profile_uses_claude_only_while_it_is_available(self):
+        env = {"BOT_PROFILE": "auto", "ANTHROPIC_API_KEY": "test-key"}
+        with mock.patch.dict(os.environ, env), mock.patch.object(settings_module, "claude_unavailable_reason", return_value=None):
+            claude = settings_module.resolve_settings()
+        with mock.patch.dict(os.environ, env), mock.patch.object(settings_module, "claude_unavailable_reason", return_value="no credit"), mock.patch.object(settings_module, "fetch_free_requests_remaining", return_value=50):
+            fallback = settings_module.resolve_settings()
+        self.assertEqual(claude.profile, "claude")
+        self.assertEqual(claude.forecast_model_names, ["anthropic/claude-opus-5-6"])
+        self.assertEqual(fallback.profile, "free")
+        self.assertIn("no credit", fallback.notes[0])
+
     def test_free_profile_stops_when_the_daily_quota_is_used_up(self):
         with mock.patch.dict(os.environ, {"BOT_PROFILE": "free"}), mock.patch.object(settings_module, "fetch_free_requests_remaining", return_value=2):
             self.assertIsNotNone(settings_module.resolve_settings().skip_reason)

@@ -1,7 +1,10 @@
 """
 What the bot runs with: models, number of forecasts per question and budget limits.
 
-Two profiles exist, both through the OPENROUTER_API_KEY secret:
+Three profiles exist. The default, "auto", picks "claude" when the ANTHROPIC_API_KEY
+secret is set and still has credit, and "free" otherwise.
+- "claude": Claude Opus with web search, through ANTHROPIC_API_KEY.
+The other two use the OPENROUTER_API_KEY secret:
 - "paid": donated tournament credits. Several mid-priced reasoning models from
   different labs each forecast the question and the median is submitted.
 - "free": OpenRouter's zero-cost ":free" models, with a small daily request quota
@@ -21,7 +24,18 @@ from dataclasses import dataclass, field
 import httpx
 from forecasting_tools import GeneralLlm
 
+from bot.claude_llm import ClaudeLlm, claude_unavailable_reason
+
 logger = logging.getLogger(__name__)
+
+# -------------------------------------------------------------- claude profile
+CLAUDE_FORECAST_MODEL = "claude-opus-5-6"
+CLAUDE_FORECAST_EFFORT = "high"
+CLAUDE_RESEARCH_EFFORT = "medium"
+CLAUDE_MAX_WEB_SEARCHES = 6
+CLAUDE_UTILITY_MODEL = "claude-haiku-5-5"  # parsing, search queries
+CLAUDE_PREDICTIONS_PER_QUESTION = 3
+CLAUDE_FORECAST_ATTEMPTS = 2
 
 # ---------------------------------------------------------------- paid profile
 PAID_FORECAST_MODELS = [
@@ -61,9 +75,8 @@ FREE_MIN_REQUESTS_PER_QUESTION = 3
 FREE_RESEARCH_CHAR_BUDGET = 20_000
 PAID_RESEARCH_CHAR_BUDGET = 40_000
 
-# Which profile runs when BOT_PROFILE is not set. Stays "free" until a key with
-# tournament credits is in place, so a key without credits never tries paid models.
-ACTIVE_PROFILE = "free"
+# Which profile runs when BOT_PROFILE is not set.
+ACTIVE_PROFILE = "auto"
 
 _PLACEHOLDERS = {"", "1234567890", "REPLACE_ME", "your-token-here", "your-api-key-here"}
 
@@ -82,7 +95,7 @@ def _env_list(name: str, default: list[str]) -> list[str]:
 
 @dataclass
 class Settings:
-    profile: str  # "paid" or "free"
+    profile: str  # "claude", "paid" or "free"
     forecast_llms: list[GeneralLlm]
     utility_llm: GeneralLlm
     search_llm: GeneralLlm | None
@@ -166,6 +179,16 @@ def fetch_openrouter_credits(api_key: str) -> float | None:
 
 def resolve_settings() -> Settings:
     profile = (_env("BOT_PROFILE") or ACTIVE_PROFILE).lower()
+    notes: list[str] = []
+    if profile in ("auto", "claude"):
+        if _env("ANTHROPIC_API_KEY"):
+            reason = claude_unavailable_reason(CLAUDE_UTILITY_MODEL)
+        else:
+            reason = "the ANTHROPIC_API_KEY secret is not set"
+        if reason is None:
+            return _claude_settings()
+        notes.append(f"Claude is not available, using free models: {reason}")
+        profile = "free"
     api_key = _env("OPENROUTER_API_KEY")
     if not api_key:
         raise SystemExit(
@@ -175,8 +198,29 @@ def resolve_settings() -> Settings:
     if profile == "paid":
         return _paid_settings(api_key)
     if profile == "free":
-        return _free_settings(api_key)
+        settings = _free_settings(api_key)
+        settings.notes += notes
+        return settings
     raise SystemExit(f"Unknown BOT_PROFILE: {profile}")
+
+
+def _claude_settings() -> Settings:
+    return Settings(
+        profile="claude",
+        forecast_llms=[ClaudeLlm(CLAUDE_FORECAST_MODEL, effort=CLAUDE_FORECAST_EFFORT)],
+        utility_llm=ClaudeLlm(CLAUDE_UTILITY_MODEL, effort="low", timeout=120),
+        search_llm=ClaudeLlm(
+            CLAUDE_FORECAST_MODEL,
+            effort=CLAUDE_RESEARCH_EFFORT,
+            max_web_searches=CLAUDE_MAX_WEB_SEARCHES,
+        ),
+        predictions_per_question=int(
+            _env("BOT_PREDICTIONS") or CLAUDE_PREDICTIONS_PER_QUESTION
+        ),
+        research_char_budget=PAID_RESEARCH_CHAR_BUDGET,
+        question_concurrency=3,
+        forecast_attempts=CLAUDE_FORECAST_ATTEMPTS,
+    )
 
 
 def _paid_settings(api_key: str) -> Settings:

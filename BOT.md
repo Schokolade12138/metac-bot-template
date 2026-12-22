@@ -28,6 +28,9 @@ Everything that decides what runs is in `bot/settings.py`: the model lists, the
 number of forecasts per question, and the credit thresholds. `ACTIVE_PROFILE`
 selects between:
 
+- `auto` (default): `claude` while the `ANTHROPIC_API_KEY` secret works and has
+  credit, otherwise `free`. Checked at the start of every run.
+- `claude`: Claude Opus researches with web search and makes three forecasts.
 - `free`: OpenRouter's zero-cost models. The daily quota of free requests decides
   whether a question gets one, two or three forecasts.
 - `paid`: donated tournament credits. Below $8 of remaining credits the bot
