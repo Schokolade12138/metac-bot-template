@@ -2,8 +2,7 @@ name: Forecast
 
 # The bot's scheduled run: forecasts every open tournament question it has not
 # forecast yet. Questions stay open for 3 hours and GitHub drops most cron firings,
-# so every run also starts the next one (job "next"). watchdog.yaml restarts a broken
-# chain. To stop the bot for good, disable both workflows.
+# so every run also starts the next one (job "next"). Cron restarts a broken chain.
 on:
   workflow_dispatch:
   schedule:
@@ -65,13 +64,22 @@ jobs:
     environment: forecast-timer
     permissions:
       actions: write
-      contents: read
     steps:
-      - uses: actions/checkout@v4
       - name: Start the next run
-        run: bash .github/scripts/keep_alive.sh forecast.yaml watchdog.yaml
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           RUN_ID: ${{ github.run_id }}
-          REF: ${{ github.ref_name }}
+        run: |
+          created=$(gh api "repos/$REPO/actions/runs/$RUN_ID" --jq .created_at)
+          age=$(( $(date +%s) - $(date -d "$created" +%s) ))
+          if [ "$age" -lt 900 ]; then
+            echo "Only ${age}s since this run started: no wait timer is set. Not chaining."
+            exit 0
+          fi
+          newest=$(gh api "repos/$REPO/actions/workflows/forecast.yaml/runs?per_page=1" --jq '.workflow_runs[0].id')
+          if [ "$newest" != "$RUN_ID" ]; then
+            echo "A newer run ($newest) carries the chain on."
+            exit 0
+          fi
+          gh api -X POST "repos/$REPO/actions/workflows/forecast.yaml/dispatches" -f ref="$GITHUB_REF_NAME"

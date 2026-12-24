@@ -44,9 +44,6 @@ selects between:
   most cron firings, so each run also starts the next one after a pause. The pause
   is the wait timer of the `forecast-timer` environment (Settings > Environments,
   30 minutes) and uses no runner. Without that timer only cron starts runs.
-- `watchdog.yaml`: a second chain that restarts `forecast.yaml` within about 50
-  minutes when it has stopped; `forecast.yaml` does the same for the watchdog. To
-  stop the bot for good, disable both workflows.
 - `smoke_test.yaml`: manual; unit tests, then real forecasts on a few questions
   of the bot-testing-area tournament.
 - `check_setup.yaml`: manual; checks the secrets without printing them.
