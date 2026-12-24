@@ -1,5 +1,6 @@
 import asyncio
 import os
+import tempfile
 import unittest
 from datetime import timedelta
 from unittest import mock
@@ -10,6 +11,7 @@ os.environ.setdefault("OPENROUTER_API_KEY", "test-key")
 from forecasting_tools import PredictedOptionList, ReasonedPrediction
 from forecasting_tools.data_models.multiple_choice_report import PredictedOption
 
+from bot import budget
 from bot import settings as settings_module
 from bot.forecaster import TournamentBot
 from main import FallTemplateBot2026
@@ -43,14 +45,23 @@ class SettingsTest(unittest.TestCase):
         self.assertEqual(fallback.profile, "free")
         self.assertIn("no credit", fallback.notes[0])
 
-    def test_claude_spends_more_only_until_the_credit_expires(self):
-        end = settings_module.CLAUDE_BOOST_UNTIL
-        before = settings_module._claude_settings(end - timedelta(minutes=1))
-        after = settings_module._claude_settings(end)
-        self.assertEqual(before.predictions_per_question, 6)
-        self.assertEqual(before.forecast_model_names, ["anthropic/claude-fable-5-2", "anthropic/claude-opus-5-6"])
-        self.assertEqual(after.predictions_per_question, 3)
-        self.assertEqual(after.forecast_model_names, ["anthropic/claude-opus-5-6"])
+    def test_claude_budget_limits_questions_and_falls_back_to_free(self):
+        now = settings_module.CLAUDE_BUDGET_UNTIL
+        with mock.patch.object(settings_module, "read_ledger", return_value=100.0):
+            left = settings_module.claude_budget_left(now - timedelta(days=1))
+            self.assertIsNone(settings_module.claude_budget_left(now))
+        self.assertAlmostEqual(left, 162 - 20.29 - 100)
+        self.assertEqual(settings_module._claude_settings(left).max_questions, 33)
+        env = {"BOT_PROFILE": "auto", "ANTHROPIC_API_KEY": "test-key"}
+        with mock.patch.dict(os.environ, env), mock.patch.object(settings_module, "claude_budget_left", return_value=0.5), mock.patch.object(settings_module, "fetch_free_requests_remaining", return_value=50):
+            self.assertEqual(settings_module.resolve_settings().profile, "free")
+
+    def test_spend_adds_up_across_runs(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict(os.environ, {"BOT_SPEND_FILE": f"{folder}/new/claude.json"}):
+            self.assertEqual(budget.read_ledger(), 0.0)
+            budget.add_to_ledger(1.25)
+            budget.add_to_ledger(0.5)
+            self.assertEqual(budget.read_ledger(), 1.75)
 
     def test_free_profile_stops_when_the_daily_quota_is_used_up(self):
         with mock.patch.dict(os.environ, {"BOT_PROFILE": "free"}), mock.patch.object(settings_module, "fetch_free_requests_remaining", return_value=2):

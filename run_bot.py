@@ -29,6 +29,7 @@ silence_noisy_dependencies()
 
 from forecasting_tools import ForecastReport, MetaculusClient, MetaculusQuestion
 
+from bot.budget import add_to_ledger
 from bot.claude_llm import SPENT
 from bot.forecaster import TournamentBot
 from bot.free_research import SOURCE_STATS
@@ -186,6 +187,12 @@ def run(args: argparse.Namespace) -> int:
         return 1 if args.strict else 0
 
     assert settings is not None
+    if settings.max_questions is not None and len(questions) > settings.max_questions:
+        notes.append(
+            f"The Claude budget covers {settings.max_questions} of {len(questions)} "
+            "questions; the next run takes the rest."
+        )
+        questions = questions[: settings.max_questions]
     bot = TournamentBot(
         settings,
         publish_reports_to_metaculus=not args.no_publish,
@@ -232,6 +239,8 @@ def main() -> int:
                 summary_file.write(message + "\n")
         print(message)
         return 0
+    finally:
+        add_to_ledger(sum(SPENT.values()))
 
 
 if __name__ == "__main__":

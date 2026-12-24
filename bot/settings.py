@@ -25,6 +25,7 @@ from datetime import datetime, timezone
 import httpx
 from forecasting_tools import GeneralLlm
 
+from bot.budget import read_ledger
 from bot.claude_llm import ClaudeLlm, claude_unavailable_reason
 
 logger = logging.getLogger(__name__)
@@ -37,13 +38,12 @@ CLAUDE_MAX_WEB_SEARCHES = 6
 CLAUDE_UTILITY_MODEL = "claude-haiku-5-5"  # parsing, search queries
 CLAUDE_PREDICTIONS_PER_QUESTION = 3
 CLAUDE_FORECAST_ATTEMPTS = 2
-# Until the December credit expires, unused credit is lost: spend more per question.
-# Forecasts alternate between the two models.
-CLAUDE_BOOST_UNTIL = datetime(2027, 1, 5, 19, 0, tzinfo=timezone.utc)
-CLAUDE_BOOST_FORECAST_MODELS = ["claude-fable-5-2", "claude-opus-5-6"]
-CLAUDE_BOOST_PREDICTIONS = 6
-CLAUDE_BOOST_MAX_WEB_SEARCHES = 12
-CLAUDE_BOOST_RESEARCH_EFFORT = "high"
+# The credit is shared with other work. Until it expires, the bot may spend this much
+# in total (bot/budget.py); after that it forecasts with the free models.
+CLAUDE_BUDGET_USD = 162.0
+CLAUDE_BUDGET_UNTIL = datetime(2027, 1, 5, 19, 8, tzinfo=timezone.utc)
+CLAUDE_SPENT_BEFORE_LEDGER_USD = 20.29  # up to 2026-12-24, from the run logs
+CLAUDE_MAX_USD_PER_QUESTION = 1.25  # upper estimate; about 0.86 was measured
 
 # ---------------------------------------------------------------- paid profile
 PAID_FORECAST_MODELS = [
@@ -119,6 +119,7 @@ class Settings:
     notes: list[str] = field(default_factory=list)
     skip_reason: str | None = None
     free_requests_remaining: int | None = None  # free profile: left today (UTC)
+    max_questions: int | None = None  # claude profile: what the budget covers
 
     @property
     def forecast_model_names(self) -> list[str]:
@@ -193,12 +194,15 @@ def resolve_settings() -> Settings:
     profile = (_env("BOT_PROFILE") or ACTIVE_PROFILE).lower()
     notes: list[str] = []
     if profile in ("auto", "claude"):
-        if _env("ANTHROPIC_API_KEY"):
+        budget_left = claude_budget_left()
+        if budget_left is not None and budget_left < CLAUDE_MAX_USD_PER_QUESTION:
+            reason = f"the budget of ${CLAUDE_BUDGET_USD:.0f} is used up"
+        elif _env("ANTHROPIC_API_KEY"):
             reason = claude_unavailable_reason(CLAUDE_UTILITY_MODEL)
         else:
             reason = "the ANTHROPIC_API_KEY secret is not set"
         if reason is None:
-            return _claude_settings()
+            return _claude_settings(budget_left)
         notes.append(f"Claude is not available, using free models: {reason}")
         profile = "free"
     api_key = _env("OPENROUTER_API_KEY")
@@ -216,27 +220,39 @@ def resolve_settings() -> Settings:
     raise SystemExit(f"Unknown BOT_PROFILE: {profile}")
 
 
-def _claude_settings(now: datetime | None = None) -> Settings:
-    boosted = (now or datetime.now(timezone.utc)) < CLAUDE_BOOST_UNTIL
-    models = CLAUDE_BOOST_FORECAST_MODELS if boosted else [CLAUDE_FORECAST_MODEL]
-    predictions = CLAUDE_BOOST_PREDICTIONS if boosted else CLAUDE_PREDICTIONS_PER_QUESTION
+def claude_budget_left(now: datetime | None = None) -> float | None:
+    """USD the bot may still spend, or None when no limit applies."""
+    if (now or datetime.now(timezone.utc)) >= CLAUDE_BUDGET_UNTIL:
+        return None
+    return CLAUDE_BUDGET_USD - CLAUDE_SPENT_BEFORE_LEDGER_USD - read_ledger()
+
+
+def _claude_settings(budget_left: float | None = None) -> Settings:
     return Settings(
         profile="claude",
-        forecast_llms=[
-            ClaudeLlm(model, effort=CLAUDE_FORECAST_EFFORT) for model in models
-        ],
+        forecast_llms=[ClaudeLlm(CLAUDE_FORECAST_MODEL, effort=CLAUDE_FORECAST_EFFORT)],
         utility_llm=ClaudeLlm(CLAUDE_UTILITY_MODEL, effort="low", timeout=120),
         search_llm=ClaudeLlm(
             CLAUDE_FORECAST_MODEL,
-            effort=CLAUDE_BOOST_RESEARCH_EFFORT if boosted else CLAUDE_RESEARCH_EFFORT,
-            max_web_searches=(
-                CLAUDE_BOOST_MAX_WEB_SEARCHES if boosted else CLAUDE_MAX_WEB_SEARCHES
-            ),
+            effort=CLAUDE_RESEARCH_EFFORT,
+            max_web_searches=CLAUDE_MAX_WEB_SEARCHES,
         ),
-        predictions_per_question=int(_env("BOT_PREDICTIONS") or predictions),
+        predictions_per_question=int(
+            _env("BOT_PREDICTIONS") or CLAUDE_PREDICTIONS_PER_QUESTION
+        ),
         research_char_budget=PAID_RESEARCH_CHAR_BUDGET,
         question_concurrency=3,
         forecast_attempts=CLAUDE_FORECAST_ATTEMPTS,
+        notes=(
+            []
+            if budget_left is None
+            else [f"Claude budget left: ${budget_left:.2f} of ${CLAUDE_BUDGET_USD:.0f}"]
+        ),
+        max_questions=(
+            None
+            if budget_left is None
+            else int(budget_left / CLAUDE_MAX_USD_PER_QUESTION)
+        ),
     )
 
 

@@ -2,7 +2,8 @@ name: Forecast
 
 # The bot's scheduled run: forecasts every open tournament question it has not
 # forecast yet. Questions stay open for 3 hours and GitHub drops most cron firings,
-# so every run also starts the next one (job "next"). Cron restarts a broken chain.
+# so every run also starts the next one (job "next"). watchdog.yaml restarts a broken
+# chain. To stop the bot for good, disable both workflows.
 on:
   workflow_dispatch:
   schedule:
@@ -31,6 +32,12 @@ jobs:
           enable-cache: true
       - name: Install dependencies
         run: uv sync --locked
+      - name: Restore the running total of the Claude spend
+        uses: actions/cache/restore@v4
+        with:
+          path: .spend
+          key: claude-spend-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: claude-spend-
       - name: Run bot
         run: uv run python run_bot.py --mode tournament
         env:
@@ -39,6 +46,13 @@ jobs:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           ASKNEWS_CLIENT_ID: ${{ secrets.ASKNEWS_CLIENT_ID }}
           ASKNEWS_SECRET: ${{ secrets.ASKNEWS_SECRET }}
+          BOT_SPEND_FILE: .spend/claude.json
+      - name: Save the running total of the Claude spend
+        if: ${{ always() && hashFiles('.spend/claude.json') != '' }}
+        uses: actions/cache/save@v4
+        with:
+          path: .spend
+          key: claude-spend-${{ github.run_id }}-${{ github.run_attempt }}
 
   # Waits on the environment's wait timer (no runner is used meanwhile), then starts
   # the next run. Only the newest run continues the chain, so chains never multiply,
@@ -51,22 +65,13 @@ jobs:
     environment: forecast-timer
     permissions:
       actions: write
+      contents: read
     steps:
+      - uses: actions/checkout@v4
       - name: Start the next run
+        run: bash .github/scripts/keep_alive.sh forecast.yaml watchdog.yaml
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           RUN_ID: ${{ github.run_id }}
-        run: |
-          created=$(gh api "repos/$REPO/actions/runs/$RUN_ID" --jq .created_at)
-          age=$(( $(date +%s) - $(date -d "$created" +%s) ))
-          if [ "$age" -lt 900 ]; then
-            echo "Only ${age}s since this run started: no wait timer is set. Not chaining."
-            exit 0
-          fi
-          newest=$(gh api "repos/$REPO/actions/workflows/forecast.yaml/runs?per_page=1" --jq '.workflow_runs[0].id')
-          if [ "$newest" != "$RUN_ID" ]; then
-            echo "A newer run ($newest) carries the chain on."
-            exit 0
-          fi
-          gh api -X POST "repos/$REPO/actions/workflows/forecast.yaml/dispatches" -f ref="$GITHUB_REF_NAME"
+          REF: ${{ github.ref_name }}
