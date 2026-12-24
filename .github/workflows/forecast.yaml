@@ -1,12 +1,10 @@
 name: Forecast
 
-# The bot's scheduled run: forecasts every open tournament question it has not
-# forecast yet. Questions stay open for 3 hours and GitHub drops most cron firings,
-# so every run also starts the next one (job "next"). Cron restarts a broken chain.
+# Manual run: forecasts every open tournament question that has no forecast yet.
+# The regular runs happen on a personal computer (run_scheduled.py), which keeps its
+# own spend total, so don't put a schedule back here while that is active.
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "4-59/10 * * * *" # every 10 minutes, off the busy top of the hour
 
 permissions:
   contents: read
@@ -52,34 +50,3 @@ jobs:
         with:
           path: .spend
           key: claude-spend-${{ github.run_id }}-${{ github.run_attempt }}
-
-  # Waits on the environment's wait timer (no runner is used meanwhile), then starts
-  # the next run. Only the newest run continues the chain, so chains never multiply,
-  # and without a wait timer the age check stops it from looping.
-  next:
-    needs: forecast
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    environment: forecast-timer
-    permissions:
-      actions: write
-    steps:
-      - name: Start the next run
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          RUN_ID: ${{ github.run_id }}
-        run: |
-          created=$(gh api "repos/$REPO/actions/runs/$RUN_ID" --jq .created_at)
-          age=$(( $(date +%s) - $(date -d "$created" +%s) ))
-          if [ "$age" -lt 900 ]; then
-            echo "Only ${age}s since this run started: no wait timer is set. Not chaining."
-            exit 0
-          fi
-          newest=$(gh api "repos/$REPO/actions/workflows/forecast.yaml/runs?per_page=1" --jq '.workflow_runs[0].id')
-          if [ "$newest" != "$RUN_ID" ]; then
-            echo "A newer run ($newest) carries the chain on."
-            exit 0
-          fi
-          gh api -X POST "repos/$REPO/actions/workflows/forecast.yaml/dispatches" -f ref="$GITHUB_REF_NAME"

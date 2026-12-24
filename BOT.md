@@ -32,18 +32,21 @@ selects between:
   credit, otherwise `free`. Checked at the start of every run.
 - `claude`: Claude Opus researches with web search and makes three forecasts.
   Until 5 January 2027 its total spend is capped (`CLAUDE_BUDGET_USD`); the running
-  total is kept in the Actions cache (`bot/budget.py`). Over the cap, `free` runs.
+  total is kept in a small file (`bot/budget.py`). Over the cap, `free` runs.
 - `free`: OpenRouter's zero-cost models. The daily quota of free requests decides
   whether a question gets one, two or three forecasts.
 - `paid`: donated tournament credits. Below $8 of remaining credits the bot
   switches to cheap models; below $0.50 it stops forecasting.
 
+## Regular runs
+
+A Windows task starts `run_scheduled.py` every 30 minutes on a personal computer.
+Keys are in `.env` there (never committed); logs, run summaries and the running spend
+total are in `local_runs/`.
+
 ## Workflows
 
-- `forecast.yaml`: the scheduled run (`run_bot.py --mode tournament`). GitHub drops
-  most cron firings, so each run also starts the next one after a pause. The pause
-  is the wait timer of the `forecast-timer` environment (Settings > Environments,
-  30 minutes) and uses no runner. Without that timer only cron starts runs.
+- `forecast.yaml`: manual; one tournament run (`run_bot.py --mode tournament`).
 - `smoke_test.yaml`: manual; unit tests, then real forecasts on a few questions
   of the bot-testing-area tournament.
 - `check_setup.yaml`: manual; checks the secrets without printing them.
